@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Everything is broken here</title>
+<style>
+  body { margin: 0; padding: 16px 16px 40px; font: 16px/1.5 sans-serif; color: #222; background: #fff }
+  section { margin-bottom: 32px }
+  #prices { min-width: 520px }
+  #buy { width: 120px; height: 40px; overflow: hidden; white-space: nowrap; border: 0; background: #0b5; color: #000; font-size: 16px }
+  #summary { width: 260px; height: 36px; overflow: hidden }
+  #tag { width: 90px; padding: 8px; border: 1px solid #888; white-space: nowrap }
+  #title { height: 24px; margin: 0; font-size: 24px; line-height: 1.2; width: 200px }
+  #pale { color: #b9bdc2 }
+  #on-photo { width: 320px; height: 200px; margin: 0; background: url(photo.png); color: #d9c9b0; font-size: 18px }
+  #stretched { width: 300px; height: 60px }
+  #blurry { width: 300px; height: 200px }
+  .tiny { display: inline-block; width: 14px; height: 14px; padding: 0; border: 0; background: #06c }
+  #small-field { font-size: 13px }
+  #under { position: relative; width: 200px; height: 48px }
+  #under button { position: absolute; inset: 0; width: 200px }
+  #under div { position: absolute; inset: 0; background: #eee }
+  #bar { position: fixed; inset: auto 0 0; height: 64px; background: #124; color: #fff }
+</style>
+<section><table id="prices"><tr><td>One</td><td>Two</td><td>Three</td></tr></table></section>
+<section><button id="buy">Continue to the payment</button></section>
+<section><p id="summary">This text is longer than the box that somebody drew for it, and the box does not grow.</p></section>
+<section><p id="tag">A label that is too long</p></section>
+<section><h2 id="title">A title that needs two lines</h2><p id="below">What comes after the title</p></section>
+<section><p id="pale">Very pale letters</p></section>
+<section><p id="on-photo">Letters on a photo</p></section>
+<section><img id="lost" src="not-there.png" alt="A lost picture" width="100" height="40"></section>
+<section><img id="stretched" src="photo.png" alt="A stretched picture"></section>
+<section><img id="blurry" src="small.png" alt="A blurry picture"></section>
+<section><button class="tiny" aria-label="Less"></button> <button class="tiny" aria-label="More"></button></section>
+<section><label>Name <input id="small-field"></label></section>
+<section id="under"><button id="hidden-button">Send</button><div></div></section>
+<script>console.error('Something went wrong'); setTimeout(() => { throw new Error('Nobody caught this') });</script>
+<my-label></my-label>
+<script>
+  customElements.define('my-label', class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' }).innerHTML = '<style>p { color: #ccc }</style><p id="in-component">Pale letters in a component</p>';
+    }
+  });
+</script>
+<p id="last">The last line of the page</p>
+<div id="bar">A bar that is always there</div>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All of this is right</title>
+<style>
+  :root { color-scheme: light dark }
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 72px 16px 96px; font: 16px/1.5 sans-serif; color: light-dark(#222, #eee); background: light-dark(#fff, #111) }
+  header { position: sticky; top: 0; padding: 12px; background: light-dark(#fffd, #111d); backdrop-filter: blur(8px) }
+  nav { position: fixed; inset: auto 0 0; display: flex; height: 64px; background: light-dark(#eee, #222) }
+  nav a { flex: 1; display: grid; place-items: center; color: inherit }
+  .one-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  .two-lines { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
+  .only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  .scrolls { overflow-x: auto }
+  .scrolls table { min-width: 900px }
+  .slides { overflow: hidden }
+  .slides div { display: flex; transform: translateX(-60px) }
+  .slides p { flex: 0 0 240px; margin: 0; white-space: nowrap }
+  .fades { height: 60px; overflow: hidden; mask-image: linear-gradient(#000, transparent) }
+  .menu { position: fixed; inset: 0 auto 0 0; width: 260px; transform: translateX(-100%); background: #333; color: #fff }
+  .tight { margin: 0; font-size: 40px; line-height: 1 }
+  .card { position: relative; padding: 24px 16px 16px; border: 1px solid #888; border-radius: 12px }
+  .badge { position: absolute; top: -12px; right: -4px; padding: 0 8px; border-radius: 12px; background: #b00020; color: #fff }
+  .card h3 a::after { position: absolute; inset: 0; content: "" }
+  .photo { display: grid; width: 320px; max-width: 100%; height: 200px; background: linear-gradient(#0009, #0009), url(photo.png); color: #fff }
+  .off { color: #aaa }
+  .moved { text-indent: -9999px; width: 40px; height: 40px; background: #06c; overflow: hidden }
+  .ghost { opacity: 0 }
+  details p { margin: 0 }
+  input { font: inherit; max-width: 100% }
+  ::placeholder { color: inherit; opacity: .8 }
+  img { max-width: 100%; height: auto }
+  .cover { width: 200px; height: 200px; object-fit: cover }
+  .stack { display: grid }
+  .stack > * { grid-area: 1 / 1; background: light-dark(#fff, #111) }
+</style>
+<header><b>A header that stays</b></header>
+<div class="menu"><a href="#a">A menu that is closed</a></div>
+<h1 class="tight">A big title in several lines, very close to each other</h1>
+<h2 class="tight">And another title right after it</h2>
+<p class="one-line">This line is much longer than any phone, and it ends with an ellipsis because somebody wanted it to.</p>
+<p class="two-lines">This paragraph is cut after two lines on purpose, with line-clamp, which leaves an ellipsis at the end. Nobody should say that it is broken, however long it is, on any phone or on any computer, because it goes on and on and on, for longer than anybody would want to read, until it finally stops.</p>
+<p>A sentence with <a href="#a">a link</a>, <a href="#b">another</a> and <a href="#c">one more</a>, that are small and close.<span class="only-heard">Only a screen reader says this</span></p>
+<div class="scrolls"><table><tr><td>A wide table</td><td>that scrolls</td><td>in its own box</td></tr></table></div>
+<div class="slides"><div><p>The first slide of all</p><p>The second slide of all</p><p>The third slide of all</p><p>The fourth slide</p><p>The fifth slide</p><p>The sixth slide</p></div></div>
+<div class="fades">A text that fades<br>because there is more<br>and somebody can open it<br>with a button</div>
+<div class="card"><span class="badge">New</span><h3><a href="#d">A card that is all one link</a></h3><p>With a text under the link</p></div>
+<p class="photo">Letters on a darkened photo</p>
+<p><button disabled class="off">Not yet</button></p>
+<a href="#e" class="moved" style="display: block">A logo with its name</a>
+<p class="ghost">Nobody can see this</p>
+<details><summary>More</summary><p>Closed</p></details>
+<p><label><input type="checkbox"> A small box with a large label that can be touched</label></p>
+<p><label><input type="checkbox"> And another one right under it</label></p>
+<p><label>Name <input placeholder="Your name"></label></p>
+<p><img src="photo.png" alt="A photo" width="320" height="200"> <img class="cover" src="photo.png" alt="The same photo, cropped"></p>
+<div class="stack"><p>The slide behind</p><p>The slide in front</p></div>
+<my-button>Log in</my-button>
+<script>
+  customElements.define('my-button', class extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host { display: inline-flex; width: 40px; height: 40px; border: 1px solid } span { width: 1px; height: 1px; overflow: hidden }</style><b>+</b><span><slot></slot></span>';
+    }
+  });
+</script>
+<p>The last line, over the bar</p>
+<nav><a href="#a">Home</a><a href="#b">Search</a><a href="#c">Profile</a></nav>
+</html>

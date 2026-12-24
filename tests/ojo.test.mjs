@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
+import { addressOf, launch, look } from '../src/look.mjs';
+import { contrast, decode, measure } from '../src/pixels.mjs';
+
+const page = (name) => fileURLToPath(new URL(`pages/${name}.html`, import.meta.url));
+const told = (problems) => problems.map(({ check, level, selector, when }) => [check, level, selector.replace(/^.* > /, ''), when].filter(Boolean).join(' '));
+
+describe('in a browser', { concurrency: 4 }, () => {
+  let browser;
+  before(async () => (browser = await launch()));
+  after(() => browser?.close());
+
+  it('finds one of each', async () => {
+    const { problems, title } = await look(page('broken'), { browser, sizes: [360], themes: ['light'] });
+    assert.equal(title, 'Everything is broken here');
+    assert.deepEqual(told(problems).filter((one) => !/^(request|script)/.test(one)).sort(), [
+      'contrast error p#in-component',
+      'contrast error p#on-photo',
+      'contrast error p#pale',
+      'covered error p#last',
+      'covered warning button#hidden-button',
+      'cut error button#buy',
+      'cut error p#summary',
+      'field warning input#small-field',
+      'image error img#lost',
+      'image warning img#blurry',
+      'image warning img#stretched',
+      'overlap error p#below',
+      'sideways error table#prices',
+      'spill error p#tag',
+      'touch warning button.tiny:nth-of-type(1)',
+      'viewport error',
+    ]);
+    assert.deepEqual(problems.filter(({ check }) => check === 'script').map(({ level, message }) => [level, message]), [['error', 'Error: Nobody caught this'], ['warning', 'Something went wrong']]);
+    assert.ok(!problems.some(({ check }) => check === 'request'), 'the lost picture is told once');
+    const by = (id) => problems.find(({ selector }) => selector.endsWith(id));
+    assert.match(by('#prices').message, /^table#prices makes the page scroll sideways: it goes \d+ px past/);
+    assert.match(by('#pale').message, /1\.88:1 and needs 4\.5:1 \(#b9bdc2 on #ffffff\)/);
+    assert.equal(by('tiny:nth-of-type(1)').count, 2);
+    for (const { check, fix } of problems) assert.ok(fix || check === 'script', `${check} says how to fix it`);
+  });
+
+  it('says nothing of a page that is right, in light, in dark, and with longer texts and larger letters', async () => {
+    const { problems, views } = await look(page('fine'), { browser, stress: true });
+    assert.deepEqual(problems, []);
+    assert.equal(views.length, 6, 'three sizes, in light and dark');
+  });
+
+  it('scrolls the box that scrolls, and tells the dark from the light', async () => {
+    const { problems, views } = await look(page('app'), { browser, sizes: [360], stress: true });
+    assert.deepEqual(told(problems).sort(), ['contrast error p#far', 'contrast error p#night', 'spill error button#tight longer texts']);
+    assert.deepEqual(problems.find(({ selector }) => selector === 'p#night').views, [{ width: 360, theme: 'dark' }]);
+    assert.equal(views.length, 2);
+  });
+
+  it('looks at the page once a script has changed it', async () => {
+    const { problems } = await look(page('app'), { browser, sizes: [360], themes: ['light'], script: 'document.querySelector("#open").click()' });
+    assert.ok(told(problems).includes('contrast error p#in-dialog'));
+    await assert.rejects(look(page('app'), { browser, sizes: [360], script: 'nothing.here' }), /The script of --do failed: ReferenceError/);
+  });
+
+  it('leaves out what it is told to', async () => {
+    const some = { browser, sizes: [360], themes: ['light'] };
+    const { problems } = await look(page('broken'), { ...some, only: ['contrast'], ignore: '#pale' });
+    assert.deepEqual(told(problems).sort(), ['contrast error p#in-component', 'contrast error p#on-photo']);
+    const rest = await look(page('broken'), { ...some, skip: ['contrast', 'script'] });
+    assert.ok(rest.problems.length > 10 && !rest.problems.some(({ check }) => ['contrast', 'script'].includes(check)));
+  });
+
+  it('says so when a page does not open', () => assert.rejects(look('http://127.0.0.1:9/', { browser }), /did not open/));
+});
+
+describe('the command', { concurrency: 4 }, () => {
+  const ojo = (...args) => new Promise((done) => execFile(process.execPath, [fileURLToPath(new URL('../bin/ojo.mjs', import.meta.url)), ...args], { env: { ...process.env, NO_COLOR: '1' } }, (error, stdout, stderr) => done({ code: error?.code ?? 0, stdout, stderr })));
+
+  it('ends with 1 when something is broken, and leaves a report with photos', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'ojo-test-'));
+    try {
+      const { code, stdout } = await ojo(page('broken'), '--sizes', '360', '--theme', 'light', '--report', folder);
+      assert.equal(code, 1);
+      assert.match(stdout, /✖ “Very pale letters” has a contrast of 1\.88:1/);
+      const files = await readdir(folder);
+      const html = await readFile(join(folder, 'index.html'), 'utf8');
+      const photos = files.filter((file) => file.endsWith('.webp'));
+      assert.ok(photos.length > 10 && photos.every((file) => html.includes(`src="${file}"`)));
+      const { stdout: again } = await ojo(join(folder, 'index.html'));
+      assert.match(again, /Nothing looks broken/, 'the report passes its own test');
+    } finally {
+      await rm(folder, { recursive: true });
+    }
+  });
+
+  it('ends with 0 when nothing is, with JSON for a program', async () => {
+    const { code, stdout } = await ojo(page('fine'), '--json', '--sizes', '1280', '--theme', 'dark');
+    assert.equal(code, 0);
+    assert.deepEqual(JSON.parse(stdout).pages.map(({ title, problems }) => [title, problems]), [['All of this is right', []]]);
+  });
+
+  it('ends with 2 and one line when it cannot look', async () => {
+    for (const [args, why] of [[['--sizes', 'big', 'x.html'], /--sizes takes widths/], [['--only', 'colour', 'x.html'], /no check called colour/], [['--nothing'], /Unknown option/], [['not-here.example.invalid'], /did not open/]]) {
+      const { code, stderr } = await ojo(...args);
+      assert.equal(code, 2);
+      assert.match(stderr, why);
+      assert.equal(stderr.trim().split('\n').length, 1);
+    }
+  });
+});
+
+describe('the pixels', () => {
+  it('measures the contrast as WCAG does', () => {
+    assert.equal(contrast([0, 0, 0], [255, 255, 255]), 21);
+    assert.equal(contrast([118, 118, 118], [255, 255, 255]).toFixed(2), '4.54');
+  });
+
+  it('reads a PNG with every kind of filter', () => {
+    const [width, height] = [5, 10];
+    const pixel = (x, y) => [x * 40, y * 25, (x * y * 7) % 256];
+    const rows = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => pixel(x, y)).flat());
+    const raw = rows.flatMap((row, y) => {
+      const filter = y % 5;
+      const at = (r, i) => rows[r]?.[i] ?? 0;
+      return [filter, ...row.map((value, i) => {
+        const [left, up, corner] = [i > 2 ? row[i - 3] : 0, at(y - 1, i), i > 2 ? at(y - 1, i - 3) : 0];
+        const [a, b, c] = [Math.abs(up - corner), Math.abs(left - corner), Math.abs(left + up - 2 * corner)];
+        return (value - [0, left, up, (left + up) >> 1, a <= b && a <= c ? left : b <= c ? up : corner][filter]) & 255;
+      })];
+    });
+    const chunk = (type, data) => Buffer.concat([Buffer.from([0, 0, data.length >> 8, data.length & 255]), Buffer.from(type), data, Buffer.alloc(4)]);
+    const png = Buffer.concat([Buffer.alloc(8), chunk('IHDR', Buffer.from([0, 0, 0, width, 0, 0, 0, height, 8, 2, 0, 0, 0])), chunk('IDAT', deflateSync(Buffer.from(raw))), chunk('IEND', Buffer.alloc(0))]);
+    const image = decode(png);
+    assert.deepEqual([image.width, image.height, [...image.data]], [width, height, rows.flat()]);
+  });
+
+  it('proposes the closest color that can be read', () => {
+    const image = { width: 10, height: 10, channels: 3, data: new Uint8Array(300).fill(255) };
+    const line = { box: { left: 0, top: 0, right: 10, bottom: 10 }, color: [170, 170, 170, 1], need: 4.5 };
+    const { ratio, ink, under, better } = measure(image, line);
+    assert.deepEqual([ratio, ink, under], [2.32, '#aaaaaa', '#ffffff']);
+    const color = better.match(/\w\w/g).map((part) => parseInt(part, 16));
+    assert.ok(contrast(color, [255, 255, 255]) >= 4.5 && contrast(color, [255, 255, 255]) < 4.8, better);
+    assert.equal(measure(image, { ...line, color: [90, 90, 90, 1] }), null);
+  });
+});
+
+it('understands short addresses', () => {
+  assert.equal(addressOf('localhost:3000/a'), 'http://localhost:3000/a');
+  assert.equal(addressOf('example.com'), 'https://example.com/');
+  assert.equal(addressOf('http://example.com/x'), 'http://example.com/x');
+  assert.match(addressOf(page('fine')), /^file:.*fine\.html$/);
+});

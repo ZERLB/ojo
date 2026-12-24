@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A bakery with ten mistakes</title>
+<style>
+  :root { color-scheme: light dark }
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 960px; font: 16px/1.5 system-ui, sans-serif; color: light-dark(#2b2118, #f4ece2); background: light-dark(#fffaf3, #17120d) }
+  main { padding: 20px 20px 24px }
+  h2 { margin: 36px 0 14px; font-size: 22px }
+  p { margin: 0 0 12px }
+  .hero { display: grid; align-content: end; height: 260px; padding: 20px; color: #e8c98a; background: url(harvesters.avif) center / cover }
+  .hero h1 { margin: 0; font-size: 34px; line-height: 1.1 }
+  .hero p { margin: 6px 0 0 }
+  .breads { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px }
+  .bread { position: relative; padding: 18px; border: 1px solid light-dark(#e7d9c5, #3a2f24); border-radius: 16px; background: light-dark(#fff, #221a13) }
+  .bread h3 { margin: 0 0 4px; font-size: 19px }
+  .bread .note { color: light-dark(#b8aa97, #b5a591) }
+  .bread .new { position: absolute; top: 22px; left: 96px; color: #b3261e; font-weight: 700 }
+  .buy { width: 128px; height: 44px; overflow: hidden; border: 0; border-radius: 22px; font: 600 16px system-ui; white-space: nowrap; color: #fff; background: #8a4b16 }
+  .count button { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px; font: 14px/1 system-ui; color: #fff; background: #8a4b16 }
+  .hours { border-collapse: collapse; min-width: 470px }
+  .hours :is(td, th) { padding: 8px 12px; border: 1px solid light-dark(#e7d9c5, #3a2f24); text-align: left }
+  .offer { padding: 16px; border-radius: 16px; background: light-dark(#f3e3cb, #2d2219); color: #3b2a18 }
+  .mail { width: 200px; padding: 10px 14px; border: 1px solid light-dark(#c9b496, #6b573f); border-radius: 12px }
+  .letter input { display: block; width: 100%; max-width: 320px; margin-top: 6px; padding: 10px 12px; border: 1px solid light-dark(#b9a88f, #6b573f); border-radius: 10px; font-size: 13px; color: inherit; background: none }
+  .bar { position: fixed; inset: auto 0 0; display: flex; justify-content: space-around; padding: 16px; color: #fff; background: #5a3210 }
+  .bar a { color: inherit }
+</style>
+<header class="hero"><h1>The Harvest Bakery</h1><p>Bread with three ingredients and a night of patience</p></header>
+<main>
+  <h2>Today</h2>
+  <div class="breads">
+    <article class="bread"><h3>Rye and honey</h3><span class="new">New!</span><p class="note">Dark, soft, for the whole week</p><button class="buy">Add to the basket</button></article>
+    <article class="bread"><h3>Sourdough</h3><p class="note">The one that everybody asks for</p><p class="count"><button aria-label="One less">−</button> <button aria-label="One more">+</button> 2 loaves</p></article>
+  </div>
+  <h2>When we are open</h2>
+  <table class="hours"><tr><th>Monday to Friday</th><th>Saturday</th><th>Sunday</th></tr><tr><td>7:00 to 19:00</td><td>8:00 to 15:00</td><td>We sleep</td></tr></table>
+  <h2>Every morning</h2>
+  <p class="offer">Yesterday’s bread is half the price until nine.</p>
+  <p class="mail">orders@theharvestbakery.example</p>
+  <p class="letter"><label>Tell me when there is panettone <input type="email" placeholder="Your email"></label></p>
+  <p>Come and smell it: 12 Mill Street</p>
+</main>
+<nav class="bar"><a href="#today">Bread</a><a href="#hours">Hours</a><a href="#basket">Basket</a></nav>
+</html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An app that scrolls inside a box</title>
+<style>
+  body { margin: 0; height: 100vh; overflow: hidden; font: 16px/1.5 sans-serif; background: #fff; color: #222 }
+  main { height: 100vh; overflow: auto; padding: 16px; box-sizing: border-box }
+  .row { height: 300px }
+  #far { color: #ccc }
+  button { padding: 8px 16px; white-space: nowrap; background: #0a5; border: 0; color: #000; font-size: 16px }
+  #tight { width: 64px }
+  dialog p { color: #ccc }
+  @media (prefers-color-scheme: dark) { #night { color: #333; background: #222 } }
+</style>
+<main>
+  <p id="night">Only pale at night</p>
+  <button id="tight">Save</button>
+  <button id="open" onclick="document.querySelector('dialog').showModal()">Open</button>
+  <div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div>
+  <p id="far">Pale letters, four screens down</p>
+</main>
+<dialog><p id="in-dialog">Pale letters in a dialog</p></dialog>
+</html>
