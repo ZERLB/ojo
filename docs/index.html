@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ojo: A bakery with ten mistakes</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#e2e2e6, #35353b); --soft: light-dark(#5c5c66, #a6a6b0); --card: light-dark(#fff, #1d1d21); --error: light-dark(#c4123a, #ff6f8b); --warning: light-dark(#8a5a00, #f0b429); --fix: light-dark(#17693b, #63d394) }
+  * { box-sizing: border-box }
+  body { margin: 0; padding: clamp(20px, 5vw, 56px) clamp(16px, 5vw, 40px); background: light-dark(#f5f5f7, #131316); font: 16px/1.5 system-ui, sans-serif }
+  main { max-width: 1040px; margin: auto }
+  h1 { margin: 0; font-size: clamp(22px, 4vw, 30px); line-height: 1.2; overflow-wrap: anywhere }
+  h1 + p { margin: 8px 0 28px; color: var(--soft); overflow-wrap: anywhere }
+  section + section { margin-top: 56px }
+  main ul { margin: 0; padding: 0; list-style: none }
+  .cards > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 24px; align-items: start; margin-top: 16px; padding: 20px; border: 1px solid var(--line); border-left: 5px solid var(--warning); border-radius: 12px; background: var(--card) }
+  .cards > .error { border-left-color: var(--error) }
+  .told > * { margin: 0 0 10px; overflow-wrap: anywhere }
+  .what { font-size: 18px; font-weight: 600; line-height: 1.35 }
+  code { font: 14px/1.5 ui-monospace, monospace; color: var(--soft) }
+  .fix { color: var(--fix) }
+  .fix::before { content: "→ " }
+  .where, summary { color: var(--soft); font-size: 14px }
+  summary { padding: 4px 0; cursor: pointer }
+  .photo { justify-self: end }
+  img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px }
+  @media (max-width: 760px) { .cards > li { grid-template-columns: minmax(0, 1fr) } .photo { justify-self: start } }
+</style>
+<main>
+  <section>
+    <h1>A bakery with ten mistakes</h1>
+    <p>https://zerlb.github.io/ojo/bakery.html<br>10 things broken and 4 warnings, looking at 360, 768, 1280 px in light and dark</p>
+    <ul class="cards">
+      <li class="error">
+        <div class="told">
+          <p class="what">table.hours makes the page scroll sideways: it goes 130 px past the edge of the screen</p>
+          <p><code>table.hours</code></p>
+          <p class="fix">put it in a box with overflow-x: auto</p>
+          <p class="where"><b>sideways</b> at 360 px</p>
+          
+        </div>
+        <a class="photo" href="01-sideways.webp"><img src="01-sideways.webp" width="360" height="220" loading="lazy" alt="The page at 360 px, with a mark around table.hours"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“Add to the basket” is cut: 11 px of it cannot be seen</p>
+          <p><code>button.buy</code></p>
+          <p class="fix">let it wrap (white-space: normal), or end it with text-overflow: ellipsis</p>
+          <p class="where"><b>cut</b> at every size</p>
+          
+        </div>
+        <a class="photo" href="02-cut.webp"><img src="02-cut.webp" width="480" height="220" loading="lazy" alt="The page at 768 px, with a mark around button.buy"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“New!” is on top of “Rye and honey”</p>
+          <p><code>span.new</code></p>
+          <p class="fix">span.new is out of the flow (position: absolute): keep room for it, or put it back</p>
+          <p class="where"><b>overlap</b> at every size</p>
+          
+        </div>
+        <a class="photo" href="03-overlap.webp"><img src="03-overlap.webp" width="480" height="220" loading="lazy" alt="The page at 768 px, with a mark around span.new"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“orders@theharvestbakery.example” sticks out of its box: 66 px</p>
+          <p><code>p.mail</code></p>
+          <p class="fix">let long words break (overflow-wrap: anywhere), or let the box grow</p>
+          <p class="where"><b>spill</b> at every size</p>
+          
+        </div>
+        <a class="photo" href="04-spill.webp"><img src="04-spill.webp" width="480" height="220" loading="lazy" alt="The page at 768 px, with a mark around p.mail"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“Come and smell it: 12 Mill Street” is under nav.bar</p>
+          <p><code>main &gt; p</code></p>
+          <p class="fix">leave room for it: padding of 56 px where the page ends</p>
+          <p class="where"><b>covered</b> at every size</p>
+          
+        </div>
+        <a class="photo" href="05-covered.webp"><img src="05-covered.webp" width="768" height="220" loading="lazy" alt="The page at 768 px, with a mark around main &gt; p"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“Dark, soft, for the whole week” has a contrast of 2.27:1 and needs 4.5:1 (#b8aa97 on #ffffff)</p>
+          <p><code>article.bread:nth-of-type(1) &gt; p.note</code></p>
+          <p class="fix">use #7d7467 for the letters</p>
+          <p class="where"><b>contrast</b> at 360, 768 and 1280 px, in light</p>
+          <details><summary>and 1 more</summary><ul><li>“The one that everybody asks for” <code>article.bread:nth-of-type(2) &gt; p.note</code></li></ul></details>
+        </div>
+        <a class="photo" href="06-contrast.webp"><img src="06-contrast.webp" width="480" height="220" loading="lazy" alt="The page at 768 px, with a mark around article.bread:nth-of-type(1) &gt; p.note"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“The Harvest Bakery” has a contrast of 1.73:1 and needs 3:1 (#e8c98a on a picture, about #c0944b)</p>
+          <p><code>h1</code></p>
+          <p class="fix">darken or lighten what is behind the letters</p>
+          <p class="where"><b>contrast</b> at every size</p>
+          
+        </div>
+        <a class="photo" href="07-contrast.webp"><img src="07-contrast.webp" width="1080" height="220" loading="lazy" alt="The page at 1280 px, with a mark around h1"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“Bread with three ingredients and a night of patience” has a contrast of 2.05:1 and needs 4.5:1 (#e8c98a on a picture, about #b38642)</p>
+          <p><code>header.hero &gt; p</code></p>
+          <p class="fix">darken or lighten what is behind the letters</p>
+          <p class="where"><b>contrast</b> at every size</p>
+          
+        </div>
+        <a class="photo" href="08-contrast.webp"><img src="08-contrast.webp" width="1080" height="220" loading="lazy" alt="The page at 1280 px, with a mark around header.hero &gt; p"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“New!” has a contrast of 2.62:1 and needs 4.5:1 (#b3261e on #221a13)</p>
+          <p><code>span.new</code></p>
+          <p class="fix">use #ca6762 for the letters</p>
+          <p class="where"><b>contrast</b> at 360, 768 and 1280 px, in dark</p>
+          
+        </div>
+        <a class="photo" href="09-contrast.webp"><img src="09-contrast.webp" width="480" height="220" loading="lazy" alt="The page at 768 px, with a mark around span.new"></a>
+      </li>
+      <li class="error">
+        <div class="told">
+          <p class="what">“Yesterday’s bread is half the price until nine.” has a contrast of 1.12:1 and needs 4.5:1 (#3b2a18 on #2d2219)</p>
+          <p><code>p.offer</code></p>
+          <p class="fix">use #958c82 for the letters</p>
+          <p class="where"><b>contrast</b> at 360, 768 and 1280 px, in dark</p>
+          
+        </div>
+        <a class="photo" href="10-contrast.webp"><img src="10-contrast.webp" width="768" height="220" loading="lazy" alt="The page at 768 px, with a mark around p.offer"></a>
+      </li>
+      <li class="warning">
+        <div class="told">
+          <p class="what">“Your email” has a contrast of 4.43:1 and needs 4.5:1 (#757575 on #fffaf3)</p>
+          <p><code>input</code></p>
+          <p class="fix">use #737373 for the letters</p>
+          <p class="where"><b>contrast</b> at 360, 768 and 1280 px, in light</p>
+          
+        </div>
+        <a class="photo" href="11-contrast.webp"><img src="11-contrast.webp" width="480" height="220" loading="lazy" alt="The page at 768 px, with a mark around input"></a>
+      </li>
+      <li class="warning">
+        <div class="told">
+          <p class="what">“Your email” has a contrast of 4.03:1 and needs 4.5:1 (#757575 on #17120d)</p>
+          <p><code>input</code></p>
+          <p class="fix">use #7d7d7d for the letters</p>
+          <p class="where"><b>contrast</b> at 360, 768 and 1280 px, in dark</p>
+          
+        </div>
+        <a class="photo" href="12-contrast.webp"><img src="12-contrast.webp" width="480" height="220" loading="lazy" alt="The page at 1280 px, with a mark around input"></a>
+      </li>
+      <li class="warning">
+        <div class="told">
+          <p class="what">“One less” is hard to touch: 18 × 18 px, and another one is right next to it</p>
+          <p><code>p.count &gt; button:nth-of-type(1)</code></p>
+          <p class="fix">at least 24 × 24 px, and 44 × 44 is comfortable: add padding</p>
+          <p class="where"><b>touch</b> at 360 px</p>
+          <details><summary>and 1 more</summary><ul><li>“One more” <code>button:nth-of-type(2)</code></li></ul></details>
+        </div>
+        <a class="photo" href="13-touch.webp"><img src="13-touch.webp" width="360" height="220" loading="lazy" alt="The page at 360 px, with a mark around p.count &gt; button:nth-of-type(1)"></a>
+      </li>
+      <li class="warning">
+        <div class="told">
+          <p class="what">“Tell me when there is panettone” makes an iPhone zoom in when it is touched: its letters are 13 px</p>
+          <p><code>input</code></p>
+          <p class="fix">font-size: 16px or more</p>
+          <p class="where"><b>field</b> at 360 px</p>
+          
+        </div>
+        <a class="photo" href="14-field.webp"><img src="14-field.webp" width="360" height="220" loading="lazy" alt="The page at 360 px, with a mark around input"></a>
+      </li>
+    </ul>
+    
+  </section>
+</main>
+</html>

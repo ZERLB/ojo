@@ -4,7 +4,7 @@
 
 *Ojo* means “eye” in Spanish, and it is also what people say for “watch out!”.
 
-[![The report of a bakery's page. A table makes the page scroll sideways, a button is cut, a label is on top of a title and an address is under the bar: each one has a photo with a mark around it, and a way to fix it](./docs/report.webp)](https://zerlb.github.io/ojo/)
+[![The report of a bakery's page. A table makes the page scroll sideways, a button is cut, a label is on top of a title and an address sticks out of its box: each one has a photo with a mark around it, and a way to fix it](./docs/report.webp)](https://zerlb.github.io/ojo/)
 
 That is [a page with ten mistakes](https://zerlb.github.io/ojo/bakery.html), and [its whole report](https://zerlb.github.io/ojo/).
 
@@ -14,7 +14,7 @@ That is [a page with ten mistakes](https://zerlb.github.io/ojo/bakery.html), and
 npx --allow-git=root github:ZERLB/ojo http://localhost:3000
 ```
 
-It takes an address, a file such as `index.html`, or several of them. You need Node 22.13 or later, and any Chrome, Edge, Brave or Chromium: ojo finds the one that you have and opens it with an empty profile, without a window. The result stays in your computer.
+It takes an address, a file such as `index.html`, or several of them. You need Node 22.13 or later, and any Chrome, Edge, Brave or Chromium: ojo finds the one that you have and opens it with an empty profile, without a window. The result stays in your computer. It has been used on macOS and Linux, and not on Windows yet.
 
 To have it always at hand: `npm install --global --allow-git=root github:ZERLB/ojo`.
 
