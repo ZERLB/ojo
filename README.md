@@ -14,7 +14,7 @@ That is [a page with ten mistakes](https://zerlb.github.io/ojo/bakery.html), and
 npx --allow-git=root github:ZERLB/ojo http://localhost:3000
 ```
 
-It takes an address, a file such as `index.html`, or several of them. You need Node 22.13 or later, and any Chrome, Edge, Brave or Chromium: ojo finds the one that you have and opens it with an empty profile, without a window. The result stays in your computer. It has been used on macOS and Linux, and not on Windows yet.
+It takes an address, a file such as `index.html`, or several of them. You need Node 22.13 or later, and any Chrome, Edge, Brave or Chromium: ojo finds the one that you have and opens it with an empty profile, without a window. The result stays in your computer. It works on macOS, Windows and Linux.
 
 To have it always at hand: `npm install --global --allow-git=root github:ZERLB/ojo`.
 
