@@ -47,6 +47,10 @@ export function eyes({ phone, ignore }) {
   }
   const near = ({ top, bottom }) => bottom > 0 && top < innerHeight;
 
+  /** The dialog that stops the rest of the page. What is outside of it cannot be pressed, on purpose. */
+  const modal = () => all().findLast((el) => el.matches(':modal'));
+  const stopped = (el, by) => (by && !inside(el, by)) || nearest(el, (a) => a.inert);
+
   const controls = (onScreen) => all().filter((el) => el.matches(CONTROLS) && !el.matches(':disabled, [aria-disabled="true"]') && (!onScreen || near(el.getBoundingClientRect())) && shown(el));
 
   /** The texts that an element holds itself, without those of its children. In a web component, they come through a slot. */
@@ -385,17 +389,52 @@ export function eyes({ phone, ignore }) {
   function under(x, y, root = document) {
     return root.elementsFromPoint(x, y).filter((el) => el.getRootNode() === root).flatMap((el) => (el.shadowRoot ? [...under(x, y, el.shadowRoot), el] : [el]));
   }
-  const covers = (el) => {
-    const s = css(el);
-    return shown(el) && (/^(img|video|canvas)$/.test(el.localName) || paint(s.backgroundColor)[3] > 0.8 || (s.backgroundImage !== 'none' && !/text/.test(s.backgroundClip)));
-  };
+  const filled = (s) => paint(s.backgroundColor)[3] > 0.8 || (s.backgroundImage !== 'none' && !/text/.test(s.backgroundClip));
+  const covers = (el) => shown(el) && !films.has(el) && (/^(img|video|canvas)$/.test(el.localName) || filled(css(el)));
+  /**
+   * How a layer that stays while the page moves hides what goes behind it: 'whole', as a bar of glass does, or 'soft',
+   * as a shade that ends in nothing. Nobody reads what is there.
+   */
+  function veil(el) {
+    if (!shown(el) || films.has(el) || !sticks(el)) return null;
+    const { width } = el.getBoundingClientRect();
+    const parts = [css(el), ...['::before', '::after'].map((part) => css(el, part)).filter((s) => s.content !== 'none' && s.position === 'absolute' && parseFloat(s.width) > width * 0.9)]
+      .filter((s) => s.backdropFilter !== 'none' || filled(s));
+    if (!parts.length) return null;
+    return parts.some((s) => s.maskImage === 'none' && !/rgba\([^)]*, 0(\.\d+)?\)|\/ 0(\.\d+)?\)/.test(s.backgroundImage)) ? 'whole' : 'soft';
+  }
+  /** The half of a shade that is next to the edge of the screen, where it is not so soft. */
+  function deep(el, y) {
+    const { top, bottom } = el.getBoundingClientRect();
+    return top < innerHeight - bottom ? y < (top + bottom) / 2 : y > (top + bottom) / 2;
+  }
   /** Who hides `el` at this point: nobody (null), or the one on top. */
   function hider(el, x, y) {
     for (const top of under(x, y)) {
       if (top === el) return null;
-      if (covers(top)) return top;
+      const how = inside(el, top) ? null : veil(top);
+      if (how ? how === 'whole' || deep(top, y) : covers(top)) return top;
     }
     return html;
+  }
+  /** Something soft is over it: its letters are not as pale as they look there. */
+  function dimmed(el, x, y) {
+    for (const top of under(x, y)) {
+      if (top === el) return false;
+      if (!inside(el, top) && veil(top)) return true;
+    }
+    return false;
+  }
+  /** Layers over the whole screen that let every press through, such as a grain or a glow: people see the page behind them. */
+  const films = new Set();
+  function findFilms() {
+    films.clear();
+    for (const el of all()) {
+      const s = css(el);
+      if (s.pointerEvents !== 'none' || !/fixed|absolute/.test(s.position) || el.innerText?.trim()) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width * box.height > 0.5 * innerWidth * innerHeight && paint(s.backgroundColor)[3] <= 0.8) films.add(el);
+    }
   }
 
   const pressed = new Map(); // the controls and the texts that were on the screen, and who covered them. Nobody, once seen
@@ -406,7 +445,9 @@ export function eyes({ phone, ignore }) {
   };
 
   function lookControls() {
+    const open = modal();
     for (const el of controls(true)) {
+      if (stopped(el, open)) continue;
       const box = el.getBoundingClientRect();
       const clip = reach(el);
       if (clip.nothing || box.width < 4 || box.height < 4) continue;
@@ -429,7 +470,9 @@ export function eyes({ phone, ignore }) {
 
   function lookTexts() {
     const [now, news] = [[], []];
+    const open = modal();
     for (const { el, lines } of texts(true)) {
+      if (stopped(el, open)) continue;
       const s = css(el);
       const clip = reach(el);
       if (clip.nothing) continue;
@@ -439,20 +482,19 @@ export function eyes({ phone, ignore }) {
         const box = { left: Math.max(line.left, clip.now.left), top: Math.max(line.top, clip.now.top), right: Math.min(line.right, clip.now.right), bottom: Math.min(line.bottom, clip.now.bottom) };
         const [width, y] = [box.right - box.left, (box.top + box.bottom) / 2];
         if (width < 2 || box.bottom - box.top < Math.max(4, 0.6 * Math.min(line.bottom - line.top, Math.min(line.bottom, clip.bottom) - Math.max(line.top, clip.top)))) return;
-        const by = [[0.5, 0], [0.1, -0.3], [0.9, -0.3], [0.1, 0.3], [0.9, 0.3]]
-          .map(([across, down]) => [box.left + width * across, y + (box.bottom - box.top) * down])
-          .map(([x, y]) => hider(el, x, y)).find(Boolean);
+        const points = [[0.5, 0], [0.1, -0.3], [0.9, -0.3], [0.1, 0.3], [0.9, 0.3]].map(([across, down]) => [box.left + width * across, y + (box.bottom - box.top) * down]);
+        const by = points.map(([x, y]) => hider(el, x, y)).find(Boolean);
         if (by && sticks(by) && !sticks(el)) return blocked(read, el, sticks(by));
         if (by) return void read.set(el, null); // on purpose: one of several slides, or a panel that is closed
         read.set(el, null);
         now.push({ el, box });
-        if (done.has(i)) return;
+        if (done.has(i) || points.some(([x, y]) => dimmed(el, x, y))) return;
         done.add(i);
         news.push({ el, box, s, color: s.webkitTextFillColor });
       });
     }
     for (const el of all()) {
-      if (!el.matches(FIELDS) || seen.has(el)) continue;
+      if (!el.matches(FIELDS) || seen.has(el) || stopped(el, open)) continue;
       const box = hint(el);
       if (!box || box.top < 0 || box.bottom > innerHeight || hider(el, (box.left + box.right) / 2, (box.top + box.bottom) / 2)) continue;
       seen.set(el, new Set());
@@ -530,6 +572,28 @@ export function eyes({ phone, ignore }) {
       }
       if (moving.length) await frame();
     },
+    /** What moved on its own while the page was loading: before `until`, in milliseconds, and with nobody touching it. */
+    async jumps(until) {
+      const list = await new Promise((done) => {
+        setTimeout(done, 200, []);
+        new PerformanceObserver((entries) => done(entries.getEntries())).observe({ type: 'layout-shift', buffered: true });
+      });
+      const early = list.filter(({ startTime, hadRecentInput }) => startTime < until && !hadRecentInput);
+      const total = early.reduce((sum, { value }) => sum + value, 0);
+      if (total < 0.1) return [];
+      const how = ({ previousRect: a, currentRect: b }) => (a.width && b.width ? Math.hypot(b.left - a.left, b.top - a.top) : 0);
+      const [worst] = early.flatMap(({ sources }) => [...sources]).filter(({ node }) => node?.isConnected).sort((a, b) => how(b) - how(a));
+      const el = worst?.node instanceof Element ? worst.node : worst?.node.parentElement;
+      const [far, score] = [worst ? round(how(worst)) : 0, `a shift of ${total.toFixed(2)}, and 0.1 is already too much`];
+      const fix = 'keep the room of what arrives late: width and height in pictures, min-height in what a script fills';
+      return [el && el !== document.body && far ? problem('jump', 'warning', el, `jumps ${far} px while the page loads (${score})`, fix, { weight: total, kind: 'jump' }) : problem('jump', 'warning', html, `The page moves while it loads (${score})`, fix, { weight: total, kind: 'jump' })];
+    },
+    /** The other pages of this site that it leads to. */
+    links() {
+      const folder = location.href.replace(/[^/]*([?#].*)?$/, '');
+      return [...new Set(all().filter((el) => el.localName === 'a' && el.href && !el.hasAttribute('download')).map((el) => el.href.replace(/#.*/, '')))]
+        .filter((href) => (location.protocol === 'file:' ? href.startsWith(folder) : href.startsWith(`${location.origin}/`)) && href !== location.href.replace(/#.*/, ''));
+    },
     size: () => ({ title: document.title, height: scroller.scrollHeight, screen: scroller === page ? innerHeight : scroller.clientHeight }),
     async layout({ shape = false } = {}) {
       wide = list = null;
@@ -537,6 +601,7 @@ export function eyes({ phone, ignore }) {
       const width = checkWidth();
       const rest = shape ? [] : [...await checkImages(), ...(phone ? checkPhone() : [])];
       const cut = checkCut(new Set(width.map(({ ref }) => refs[ref])));
+      findFilms();
       wear(solid, true);
       const real = cut.filter(({ ref }) => refs[ref].matches(FIELDS) || painted(refs[ref]));
       wear(solid, false);
@@ -548,6 +613,7 @@ export function eyes({ phone, ignore }) {
       await this.still();
       list = null;
       if (!shape) lookControls();
+      findFilms();
       wear(solid, true);
       const { now, news } = lookTexts();
       const problems = checkOverlap(now);

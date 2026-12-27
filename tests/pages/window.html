@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass, a grain and a window</title>
+<style>
+  :root { color-scheme: light dark }
+  body { margin: 0; padding: 90px 16px; font: 16px/1.5 sans-serif; color: light-dark(#222, #eee); background: light-dark(#fff, #111) }
+  /* A shade at the top of the screen, that lets every press through */
+  .shade { position: fixed; inset: 0 0 auto; height: 80px; pointer-events: none }
+  .shade::before { content: ""; position: absolute; inset: 0; background: linear-gradient(light-dark(#fff, #111) 60%, transparent) }
+  .title { margin: -28px 0 40px }
+  .bar { position: fixed; inset: auto 16px 16px; height: 56px; border-radius: 28px; background: light-dark(#fff6, #1116); backdrop-filter: blur(12px); display: grid; place-items: center }
+  .grain { position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(45deg, #8881 0 2px, transparent 2px 4px) }
+  .buy { display: inline-block; margin: 320px 0; padding: 12px; background: #06c; color: #fff }
+  dialog { width: 260px; border: 1px solid #888; color: inherit; background: light-dark(#fff, #222) }
+</style>
+<div class="shade"></div>
+<p class="title">A title that touches the end of the shade</p>
+<p>A text on the page</p>
+<p><a href="#a">A link on the page</a></p>
+<p class="buy" id="white">White letters that go under the shade</p>
+<p id="pale" style="color: light-dark(#ccc, #444)">Letters that are too pale, under the grain</p>
+<p>The end of the page</p>
+<div class="bar"><b>A bar of glass</b></div>
+<div class="grain"></div>
+<dialog id="window"><p>Do you want it?</p><p id="faint" style="color: light-dark(#ccc, #444)">Pale letters in the window</p><button>Yes</button></dialog>
+</html>

@@ -74,11 +74,37 @@ describe('in a browser', { concurrency: 4 }, () => {
     assert.ok(rest.problems.length > 10 && !rest.problems.some(({ check }) => ['contrast', 'script'].includes(check)));
   });
 
+  it('sees through a grain, and does not read what goes behind glass or what a window stops', async () => {
+    const some = { browser, sizes: [360, 1280], themes: ['light'] };
+    const shut = await look(page('window'), some);
+    assert.deepEqual([told(shut.problems), shut.notes], [['contrast error p#pale'], []]);
+    const open = await look(page('window'), { ...some, script: 'document.querySelector("#window").showModal()' });
+    assert.deepEqual(told(open.problems), ['contrast error p#faint']);
+  });
+
+  it('says when the page moves while it loads, and not when a script moves it later', async () => {
+    const some = { browser, sizes: [360], themes: ['light'], only: ['jump'] };
+    const { problems } = await look(page('late'), some);
+    assert.deepEqual(told(problems), ['jump warning div#tall']);
+    assert.match(problems[0].message, /jumps 260 px while the page loads \(a shift of 0\.\d+/);
+    const later = await look(page('app'), { ...some, script: 'document.querySelector("#night").style.marginTop = "400px"' });
+    assert.deepEqual(later.problems, []);
+  });
+
+  it('leaves out what was already known, and tells what is new', async () => {
+    const some = { browser, sizes: [360], themes: ['light'] };
+    const { names } = await look(page('broken'), some);
+    const again = await look(page('broken'), { ...some, known: names });
+    assert.deepEqual([again.problems, again.notes], [[], [`${names.length} that were already known are not here.`]]);
+    const { problems } = await look(page('broken'), { ...some, known: names.filter((name) => name !== 'cut button#buy') });
+    assert.deepEqual(told(problems), ['cut error button#buy']);
+  });
+
   it('says so when a page does not open', () => assert.rejects(look('http://127.0.0.1:9/', { browser }), /did not open/));
 });
 
 describe('the command', { concurrency: 4 }, () => {
-  const ojo = (...args) => new Promise((done) => execFile(process.execPath, [fileURLToPath(new URL('../bin/ojo.mjs', import.meta.url)), ...args], { env: { ...process.env, NO_COLOR: '1' } }, (error, stdout, stderr) => done({ code: error?.code ?? 0, stdout, stderr })));
+  const ojo = (...args) => new Promise((done) => execFile(process.execPath, [fileURLToPath(new URL('../bin/ojo.mjs', import.meta.url)), ...args], { env: { ...process.env, NO_COLOR: '1', GITHUB_STEP_SUMMARY: '' } }, (error, stdout, stderr) => done({ code: error?.code ?? 0, stdout, stderr })));
 
   it('ends with 1 when something is broken, and leaves a report with photos', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'ojo-test-'));
@@ -101,6 +127,26 @@ describe('the command', { concurrency: 4 }, () => {
     const { code, stdout } = await ojo(page('fine'), '--json', '--sizes', '1280', '--theme', 'dark');
     assert.equal(code, 0);
     assert.deepEqual(JSON.parse(stdout).pages.map(({ title, problems }) => [title, problems]), [['All of this is right', []]]);
+  });
+
+  it('follows the links of the site, and leaves alone the ones that do something', async () => {
+    const { code, stdout } = await ojo(page('late'), '--sizes', '360', '--theme', 'light', '--only', 'contrast', '--follow', '9', '--json');
+    assert.deepEqual([code, JSON.parse(stdout).pages.map(({ url }) => url.split('/').at(-1))], [1, ['late.html', 'window.html']]);
+  });
+
+  it('learns the problems of today, and leaves a summary where GitHub shows it', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'ojo-test-'));
+    try {
+      const [file, some] = [join(folder, 'known.json'), [page('broken'), '--sizes', '360', '--theme', 'light']];
+      assert.equal((await ojo(...some, '--learn', file)).code, 0);
+      assert.ok(JSON.parse(await readFile(file, 'utf8'))['broken.html'].includes('cut button#buy'));
+      assert.equal((await ojo(...some, '--known', file)).code, 0);
+      await ojo(...some, '--only', 'cut', '--summary', join(folder, 'summary.md'));
+      assert.match(await readFile(join(folder, 'summary.md'), 'utf8'), /^### Everything is broken here\n[\s\S]*\| ✖ \| “[^|]+ is cut: \d+ px[^|]+\| [^|]*button#buy[^|]*\|/);
+      assert.equal((await ojo(...some, '--known', join(folder, 'nothing.json'))).code, 2);
+    } finally {
+      await rm(folder, { recursive: true });
+    }
   });
 
   it('ends with 2 and one line when it cannot look', async () => {

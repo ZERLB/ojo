@@ -32,6 +32,7 @@ To have it always at hand: `npm install --global --allow-git=root github:ZERLB/o
 | `touch` | Things that are too small and too close together for a finger |
 | `field` | Fields that make an iPhone zoom in |
 | `viewport` | A page that phones show as a tiny desktop, or that does not let people zoom in |
+| `jump` | A page that moves while it loads, and pushes down what people were about to read or press |
 | `request` | Files that did not arrive |
 | `script` | Errors in the console |
 
@@ -41,6 +42,7 @@ A problem that repeats is told once, with how many times and at which sizes.
 
 ```sh
 ojo http://localhost:3000 http://localhost:3000/pricing   # several pages
+ojo http://localhost:3000 --follow 20                     # and the pages that it links to
 ojo index.html --report                                   # a page with a photo of each problem
 ojo index.html --stress                                   # and with longer texts and larger letters
 ojo index.html --sizes 320,390,1440 --theme dark
@@ -52,6 +54,8 @@ ojo index.html --ignore ".ads" --skip touch,field
 
 `--do` is for what is behind something: the script can log in, open a menu or fill a form, and may use `await`. `--cookie name=value` opens a page that asks for a session.
 
+`--follow` goes on to the other pages of the same site, up to as many as you say. It only opens links, and it leaves alone the ones that sound like closing a session or deleting something.
+
 `ojo --help` has the rest.
 
 ### In your checks
@@ -61,6 +65,19 @@ It ends with 0 when nothing is broken, 1 when something is, and 2 when it could 
 ```yaml
 - run: npx --allow-git=root github:ZERLB/ojo http://localhost:3000 --report
 ```
+
+What it finds is also written in the page of the run. Anywhere else, `--summary result.md` leaves the same text in a file.
+
+### In a project that already has problems
+
+Write down the ones of today, keep that file with your code, and from then on only the new ones count:
+
+```sh
+ojo http://localhost:3000 --follow 20 --learn ojo-known.json
+ojo http://localhost:3000 --follow 20 --known ojo-known.json
+```
+
+When you have fixed some, learn again.
 
 ### In your tests
 
@@ -81,11 +98,13 @@ After you change an interface, and before you say that it is done, run
 Open the photos in `ojo-report/`, fix what is broken, and run it again until it ends with 0.
 ```
 
+For the agents that read skills, such as Claude Code and Codex, copy the folder [skills/ojo](./skills/ojo) into theirs.
+
 ## How it looks
 
 - **It moves through the page half a screen at a time**, as a person does. So it knows what a bar covers in one place and shows in the next, and it waits for the pictures that load on the way.
 - **Contrast is measured on the screen.** It takes a photo of the page without its letters, and compares each line with the pixels that are behind it. That is how it can read a title on a photo.
-- **It asks the browser what is on top.** Text that is hidden on purpose, behind another slide or in a closed panel, is not a problem.
+- **It asks the browser what is on top.** Text that is hidden on purpose, behind another slide or in a closed panel, is not a problem. Neither is what a window stops while it is open, nor what passes behind a bar of glass.
 - **It leaves alone what somebody wanted that way:** ellipses, `line-clamp`, text for screen readers, carousels, boxes that scroll, texts that fade, and disabled buttons.
 - **Animations are taken to their end**, so two looks at the same page say the same.
 
@@ -103,7 +122,7 @@ It does not know what you wanted: a button in the wrong place that is well drawn
 npx --allow-git=root github:ZERLB/ojo http://localhost:3000 --report
 ```
 
-Encuentra páginas que se mueven de lado, textos cortados, encimados, fuera de su caja o tapados por una barra, letras que casi no se leen (también sobre fotos), imágenes rotas, estiradas o borrosas, botones muy chicos para el dedo, campos que hacen zoom en el iPhone, archivos que no llegaron y errores de la consola. Con `--report` deja una página con la foto de cada problema, y con `--stress` prueba además con textos más largos y letras más grandes.
+Encuentra páginas que se mueven de lado, textos cortados, encimados, fuera de su caja o tapados por una barra, letras que casi no se leen (también sobre fotos), imágenes rotas, estiradas o borrosas, botones muy chicos para el dedo, campos que hacen zoom en el iPhone, páginas que brincan mientras cargan, archivos que no llegaron y errores de la consola. Con `--report` deja una página con la foto de cada problema, con `--stress` prueba además con textos más largos y letras más grandes, y con `--follow 20` sigue a las demás páginas del sitio. Si el proyecto ya tenía problemas, `--learn` los apunta y `--known` avisa sólo de los nuevos.
 
 Sirve para revisar una página antes de publicarla, para ponerla en las pruebas automáticas (termina en 1 si algo está mal) y para que un agente de IA vea lo que hizo.
 

@@ -34,3 +34,17 @@ export function say({ url, views, problems, notes }) {
   out.push(problems.length ? `  ${paint('bold', totals(problems))}` : `  ${paint('green', '✔')} Nothing looks broken.`, '');
   return out.join('\n');
 }
+
+const plain = (text) => text.replace(/[&<>|\\`*_[\]]/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\s+/g, ' ').replaceAll('@', '&#64;');
+
+/** The result for the page of a run of GitHub Actions, in Markdown. */
+export const summary = (pages) =>
+  pages.map(({ url, title, views, problems }) => [
+    `### ${plain(title || url)}`,
+    '',
+    `${plain(url)}: ${problems.length ? totals(problems) : 'nothing looks broken'}`,
+    '',
+    ...(problems.length ? ['| | What | Where | How to fix it |', '| --- | --- | --- | --- |'] : []),
+    ...problems.map(({ level, message, selector, fix, views: at, when }) => `| ${level === 'error' ? '✖' : '▲'} | ${plain(message)} | ${plain([selector, where(at, views), when && `with ${when}`].filter(Boolean).join(', '))} | ${plain(fix)} |`),
+    '', '',
+  ].join('\n')).join('');

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Something arrives late</title>
+<style>body { margin: 0; padding: 16px; font: 16px/1.5 sans-serif } #offer { background: #eee } #tall { height: 300px }</style>
+<div id="room"></div>
+<div id="tall"><h1>A title that everybody reads</h1><p id="offer">And the offer, right under it</p></div>
+<p><a href="window.html">Next</a> · <a href="window.html#again">the same one</a> · <a href="late.html">this one</a> · <a href="photo.png">a photo</a> · <a href="logout.html">Log out</a> · <a href="https://example.com/">another site</a></p>
+<script>
+  setTimeout(() => (document.querySelector('#room').innerHTML = '<div style="height: 260px; background: #ddd">An ad</div>'), 250);
+</script>
+</html>

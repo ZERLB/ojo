@@ -16,6 +16,7 @@ export const CHECKS = {
   touch: 'Hard to touch',
   field: 'Fields that make an iPhone zoom',
   viewport: 'The page on a phone',
+  jump: 'The page moves while it loads',
   request: 'Files that did not arrive',
   script: 'Errors in the console',
 };
@@ -87,6 +88,7 @@ async function open(tab, url, { width, theme, ignore, cookies = [], script, wait
   if (errorText) throw new Error(`${url} did not open: ${errorText.replace('net::', '')}`);
   while (!loaded && Date.now() - quietSince < timeout) await sleep(50);
   await quiet();
+  const { result: { value: settled } } = await tab.send('Runtime.evaluate', { expression: 'performance.now()', returnByValue: true });
   if (script) {
     const { exceptionDetails } = await tab.send('Runtime.evaluate', { expression: `(async () => {${script}\n})()`, awaitPromise: true, userGesture: true });
     if (exceptionDetails) throw new Error(`The script of --do failed: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
@@ -104,14 +106,15 @@ async function open(tab, url, { width, theme, ignore, cookies = [], script, wait
   await evaluate(`void (globalThis.ojo = (${eyes})(${JSON.stringify({ phone, ignore })}))`);
   const ask = (name, ...args) => evaluate(`ojo.${name}(${args.map((arg) => JSON.stringify(arg)).join(', ')})`);
   const photo = async (options = {}) => Buffer.from((await tab.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, ...options })).data, 'base64');
+  const jumps = await ask('jumps', settled);
   await ask('wake');
-  return { problems, ask, photo, stop };
+  return { problems, jumps, ask, photo, stop };
 }
 
 /** Everything that can be seen at one width, in light and, if the page changes, in dark. */
 async function lookAt(browser, url, width, options) {
   const tab = await browser.tab();
-  const all = { found: [], views: [], notes: new Set(), title: '' };
+  const all = { found: [], views: [], notes: new Set(), title: '', links: [] };
   let face = null; // the first screen in the first theme
   try {
     for (const theme of options.themes) {
@@ -128,6 +131,7 @@ async function lookAt(browser, url, width, options) {
       if (seen.same) break;
       face ??= seen.face;
       all.title = seen.title;
+      all.links.push(...seen.links);
       all.views.push({ ...view, height: heightOf(width) });
       all.found.push(...seen.found.map((problem) => ({ ...problem, ...view })));
       seen.notes.forEach((note) => all.notes.add(note));
@@ -139,20 +143,24 @@ async function lookAt(browser, url, width, options) {
 }
 
 async function lookOnce(tab, url, view, face, options) {
-  const { themes, stress, depth, photos, skip } = options;
+  const { themes, stress, depth, photos, skip, known } = options;
   const { width, theme } = view;
   const [found, notes] = [[], []];
   const page = await open(tab, url, { ...options, ...view });
   try {
     const first = await page.photo();
     if (face?.equals(first)) return { same: true };
-    const add = (problems, when) => found.push(...problems.filter(({ check }) => !skip.includes(check)).map((problem) => ({ ...problem, when })));
+    const add = (problems, when) => found.push(...problems.filter(({ check }) => !skip.includes(check)).map((problem) => {
+      const name = nameOf({ ...problem, when });
+      return { ...problem, when, name, old: known.has(name) };
+    }));
     const size = await page.ask('size');
     const step = Math.ceil(size.screen / 2); // half a screen: what a bar covers in one place can be seen in the next
     const steps = Array.from({ length: Math.max(1, Math.ceil((size.height - size.screen) / step) + 1) }, (_, i) => i * step);
     if (steps.length > depth * 2) notes.push(`At ${width} px, only the first ${depth} screens of ${Math.ceil(size.height / size.screen)} were looked at (--depth).`);
     steps.length = Math.min(steps.length, depth * 2);
 
+    add(page.jumps);
     add(await page.ask('layout'));
     for (const y of steps) {
       const { problems, letters } = await page.ask('screen', y);
@@ -174,7 +182,7 @@ async function lookOnce(tab, url, view, face, options) {
       await page.ask('stress', null);
     }
     add(page.problems);
-    return { found, notes, title: size.title, face: first };
+    return { found, notes, title: size.title, face: first, links: await page.ask('links') };
   } finally {
     page.stop();
   }
@@ -207,7 +215,7 @@ const groupOf = ({ check, kind, when }) => [check, when, kind].join('|');
 /** A photo of the worst problem of each kind. */
 async function photograph(page, problems, photos, view) {
   const worst = new Map();
-  for (const problem of problems) {
+  for (const problem of problems.filter(({ old }) => !old)) {
     const group = groupOf(problem);
     if (problem.ref !== undefined && !(problem.weight <= (worst.get(group) ?? photos.get(group))?.weight)) worst.set(group, problem);
   }
@@ -219,6 +227,9 @@ async function photograph(page, problems, photos, view) {
     await page.ask('unmark');
   }
 }
+
+/** What makes a problem the same one tomorrow: the check and the place, and not how many pixels. */
+const nameOf = ({ check, selector, message, kind, when }) => [check, when && `with ${STRESS[when]}`, { script: message, request: kind }[check] ?? selector].filter(Boolean).join(' ');
 
 /** The same problem at several sizes, or in several places, is told once. */
 function gather(found, photos) {
@@ -255,24 +266,28 @@ function gather(found, photos) {
  *
  *     const { problems } = await look('http://localhost:3000');
  */
-export async function look(target, { sizes = [360, 768, 1280], themes = ['light', 'dark'], stress = false, skip = [], only = null, depth = 12, photos = false, chrome, browser, ...rest } = {}) {
+export async function look(target, { sizes = [360, 768, 1280], themes = ['light', 'dark'], stress = false, skip = [], only = null, depth = 12, photos = false, known = [], chrome, browser, ...rest } = {}) {
   const url = addressOf(target);
   const own = browser ?? (await launch(chrome));
   const album = photos ? new Map() : null;
-  const settings = { ...rest, themes, depth, photos: album, stress: stress ? Object.keys(STRESS) : [], skip: only ? Object.keys(CHECKS).filter((check) => !only.includes(check)) : skip };
+  const settings = { ...rest, themes, depth, photos: album, known: new Set(known), stress: stress ? Object.keys(STRESS) : [], skip: only ? Object.keys(CHECKS).filter((check) => !only.includes(check)) : skip };
   try {
     const tries = await Promise.allSettled(sizes.map((width) => lookAt(own, url, width, settings)));
     const seen = tries.flatMap(({ value }) => value ?? []);
     if (!seen.length) throw tries[0].reason;
     const missed = tries.flatMap(({ reason }, i) => (reason ? `At ${sizes[i]} px the page could not be looked at: ${reason.message}` : []));
-    const problems = gather(seen.flatMap(({ found }) => found), album);
+    const all = seen.flatMap(({ found }) => found);
+    const problems = gather(all.filter(({ old }) => !old), album);
+    const left = new Set(all.filter(({ old }) => old).map(({ name }) => name)).size;
     const lost = new Set(problems.filter(({ check }) => check === 'image').map(({ address }) => address)); // told once, as a picture
     return {
       url,
       title: seen[0].title,
       views: seen.flatMap(({ views }) => views),
       problems: problems.filter(({ check, address }) => check !== 'request' || !lost.has(address)),
-      notes: [...new Set([...missed, ...seen.flatMap(({ notes }) => [...notes])])],
+      notes: [...new Set([...missed, ...seen.flatMap(({ notes }) => [...notes]), ...(left ? [`${left} that ${left === 1 ? 'was' : 'were'} already known ${left === 1 ? 'is' : 'are'} not here.`] : [])])],
+      names: [...new Set(all.map(({ name }) => name))].sort(),
+      links: [...new Set(seen.flatMap(({ links }) => links))],
     };
   } finally {
     if (!browser) await own.close();
