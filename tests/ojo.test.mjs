@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:http';
 import { deflateSync } from 'node:zlib';
 import { addressOf, launch, look } from '../src/look.mjs';
 import { contrast, decode, measure } from '../src/pixels.mjs';
@@ -16,6 +17,24 @@ describe('in a browser', { concurrency: 4 }, () => {
   let browser;
   before(async () => (browser = await launch()));
   after(() => browser?.close());
+
+  it('asks again for a page that was aborted on its way', async () => {
+    let asked = 0;
+    const server = createServer((request, response) => {
+      if (request.url !== '/') return response.writeHead(204).end();
+      if (++asked === 1) return response.writeHead(204).end(); // Chrome calls this ERR_ABORTED
+      response.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Here</title><p>Here');
+    });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    try {
+      const { title } = await look(`http://127.0.0.1:${server.address().port}/`, { browser, sizes: [360], themes: ['light'] });
+      assert.equal(title, 'Here');
+      assert.equal(asked, 2);
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
 
   it('finds one of each', async () => {
     const { problems, title } = await look(page('broken'), { browser, sizes: [360], themes: ['light'] });
@@ -200,4 +219,21 @@ it('understands short addresses', () => {
   assert.equal(addressOf('example.com'), 'https://example.com/');
   assert.equal(addressOf('http://example.com/x'), 'http://example.com/x');
   assert.match(addressOf(page('fine')), /^file:.*fine\.html$/);
+});
+
+describe('a browser that never answers', () => {
+  it('is closed, and says how to wait longer', { skip: process.platform === 'win32' }, async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ojo-mute-'));
+    const [mute, pid] = [join(dir, 'browser'), join(dir, 'pid')];
+    await writeFile(mute, `#!/bin/sh\necho $$ > "${pid}"\nexec sleep 60\n`, { mode: 0o755 });
+    process.env.OJO_PATIENCE = '0.5';
+    try {
+      await assert.rejects(launch(mute), /did not answer in 2 seconds.*OJO_PATIENCE/);
+      const id = Number(await readFile(pid, 'utf8'));
+      assert.throws(() => process.kill(id, 0), 'nothing is left running');
+    } finally {
+      delete process.env.OJO_PATIENCE;
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 });

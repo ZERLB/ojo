@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-12-27)
+
+### Fixed
+
+- On a busy computer ojo gave up when the browser took more than 45 seconds to start. It now waits up to three minutes, and `OJO_PATIENCE` (seconds for each answer) makes it wait longer.
+- A browser that never answered was left running. It is now closed.
+- A page aborted on its way (`ERR_ABORTED`) is asked for again before it is told as not opened.
+
 ## 1.1.0 (2026-12-26)
 
 ### Added

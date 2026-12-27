@@ -1,6 +1,6 @@
 {
   "name": "ojo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Finds what looks broken in any web page, at every size, in light and dark, and says how to fix it. No baseline, no configuration, no dependencies.",
   "type": "module",
   "bin": { "ojo": "bin/ojo.mjs" },

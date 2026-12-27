@@ -37,7 +37,9 @@ export function findChrome() {
   return found;
 }
 
-const PATIENCE = 45000;
+// Seconds that an answer is waited for. The first one is longer: a busy computer takes its time to start a browser.
+const PATIENCE = 45;
+const patience = (first) => (Number(process.env.OJO_PATIENCE) || PATIENCE) * (first ? 4 : 1);
 const FLAGS = [
   '--headless', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
   '--disable-extensions', '--disable-sync', '--disable-component-update', '--disable-background-networking', '--disable-default-apps',
@@ -94,10 +96,11 @@ export async function launch(path = findChrome()) {
     new Promise((resolve, reject) => {
       if (gone) return reject(gone);
       const id = ++count;
+      const seconds = patience(id === 1);
       const timer = setTimeout(() => {
         calls.delete(id);
-        reject(new Error(`The browser did not answer in ${PATIENCE / 1000} seconds (${method}).`));
-      }, PATIENCE);
+        reject(new Error(`The browser did not answer in ${seconds} seconds (${method}). If the computer is busy, give it more with OJO_PATIENCE.`));
+      }, seconds * 1000);
       const end = (settle) => (value) => {
         clearTimeout(timer);
         settle(value);
@@ -133,6 +136,8 @@ export async function launch(path = findChrome()) {
   };
 
   await send('Browser.getVersion').catch(async (error) => {
+    chrome.kill('SIGKILL'); // one that never answered would stay running
+    await exited;
     await rm(profile, { recursive: true, force: true }).catch(() => {});
     throw error;
   });

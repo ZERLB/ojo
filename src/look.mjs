@@ -124,8 +124,8 @@ async function lookAt(browser, url, width, options) {
         try {
           seen = await lookOnce(tab, url, view, face, { ...options, wait: (options.wait ?? 0) + 2000 * (attempt - 1) });
         } catch (error) {
-          // Some pages load themselves again after a moment, with our eyes in them.
-          if (attempt === 3 || !/context|collected|navigated/i.test(error.message)) throw error;
+          // Some pages load themselves again after a moment, with our eyes in them or before they arrive.
+          if (attempt === 3 || !/context|collected|navigated|ERR_ABORTED/i.test(error.message)) throw error;
         }
       }
       if (seen.same) break;
