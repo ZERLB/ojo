@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The shell of an app</title>
+<style>
+  * { box-sizing: border-box }
+  html, body { height: 100%; margin: 0 }
+  html { overflow: hidden }
+  body { overflow: auto; font: 16px/1.5 sans-serif; color: #222; background: #fff }
+  .locked body { overflow: hidden }
+  .walled, .walled body { overflow: visible }
+  .walled .app { height: 100vh; overflow: hidden }
+  .app { padding: 16px }
+  .app p { margin: 0 0 500px }
+  #far { color: #ddd }
+  .sheet { position: fixed; inset: auto 0 0; padding: 16px; transform: translateY(100%); background: #333; color: #fff }
+  .more { height: 40px; overflow: hidden }
+  .notice { display: none; position: fixed; inset: 0; place-items: center; background: #fff }
+  .curtain .notice { display: grid }
+  button { font: inherit; padding: 12px 20px }
+</style>
+<div class="app">
+  <h1>Your basket</h1>
+  <p>Two loaves of rye.</p>
+  <div class="more"><span>A part that is closed</span><br><span>and opens with a button</span><br><span>somewhere else</span></div>
+  <p>One jar of honey.</p>
+  <p id="far">A note that is very pale, far below.</p>
+  <button id="pay">Pay now</button>
+</div>
+<div class="sheet"><button id="later">A sheet that waits below the screen</button></div>
+<div class="notice"><button id="accept">Accept the cookies</button></div>
+</html>

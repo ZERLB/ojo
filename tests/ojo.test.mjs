@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { deflateSync } from 'node:zlib';
 import { addressOf, launch, look } from '../src/look.mjs';
-import { contrast, decode, measure } from '../src/pixels.mjs';
+import { changed, contrast, decode, measure } from '../src/pixels.mjs';
 
 const page = (name) => fileURLToPath(new URL(`pages/${name}.html`, import.meta.url));
 const told = (problems) => problems.map(({ check, level, selector, when }) => [check, level, selector.replace(/^.* > /, ''), when].filter(Boolean).join(' '));
@@ -119,6 +119,33 @@ describe('in a browser', { concurrency: 4 }, () => {
     assert.deepEqual(told(problems), ['cut error button#buy']);
   });
 
+  it('says what nobody can get to where nothing scrolls, and scrolls a body that does', async () => {
+    const some = { browser, sizes: [360], themes: ['light'] };
+    const free = await look(page('shell'), some);
+    assert.deepEqual(told(free.problems), ['contrast error p#far'], 'body is the one that scrolls, and it was looked at to its end');
+    for (const [how, end, fix] of [['locked', 'the screen', 'let body scroll'], ['walled', 'div.app', 'let div.app scroll']]) {
+      const { problems } = await look(page('shell'), { ...some, script: `document.documentElement.className = "${how}"` });
+      assert.deepEqual(told(problems), ['cut error button#pay'], how);
+      assert.match(problems[0].message, new RegExp(`^“Pay now” cannot be reached: it starts \\d+ px below the end of ${end}, and nothing scrolls$`));
+      assert.ok(problems[0].fix.startsWith(`${fix}: overflow-y: auto in place of hidden`), problems[0].fix);
+      assert.deepEqual(problems[0].also.map(({ selector }) => selector), ['p#far'], 'not the sheet that waits below, nor the part that is closed');
+    }
+    const behind = await look(page('shell'), { ...some, script: 'document.documentElement.className = "locked curtain"' });
+    assert.deepEqual(told(behind.problems), [], 'a notice over the whole screen stops the page on purpose');
+  });
+
+  it('says which controls show nothing, or too little, when the keyboard gets to them', async () => {
+    const some = { browser, themes: ['light'], only: ['focus'] };
+    const { problems: [none, faint, ...rest] } = await look(page('keys'), { ...some, sizes: [360, 1280] });
+    assert.deepEqual(told([none, faint, ...rest]), ['focus error button.again:nth-of-type(1)', 'focus warning a#pale']);
+    assert.deepEqual([none.count, none.also.map(({ selector }) => selector), none.views], [2, ['button#bare'], [{ width: 1280, theme: 'light' }]]);
+    assert.match(none.message, /^“One more like it” shows nothing when the keyboard gets to it$/);
+    assert.match(none.fix, /^it has outline: none and nothing in its place: :focus-visible \{ outline: 2px solid/);
+    assert.match(faint.message, /shows where the keyboard is with a contrast of 1\.61:1 and needs 3:1$/);
+    assert.deepEqual(faint.also.map(({ selector }) => selector), ['a#framed'], 'a mark that its box cuts');
+    assert.deepEqual((await look(page('keys'), { ...some, sizes: [360] })).problems, [], 'a phone has no keyboard');
+  });
+
   it('says so when a page does not open', () => assert.rejects(look('http://127.0.0.1:9/', { browser }), /did not open/));
 });
 
@@ -201,6 +228,14 @@ describe('the pixels', () => {
     const png = Buffer.concat([Buffer.alloc(8), chunk('IHDR', Buffer.from([0, 0, 0, width, 0, 0, 0, height, 8, 2, 0, 0, 0])), chunk('IDAT', deflateSync(Buffer.from(raw))), chunk('IEND', Buffer.alloc(0))]);
     const image = decode(png);
     assert.deepEqual([image.width, image.height, [...image.data]], [width, height, rows.flat()]);
+  });
+
+  it('counts what changes from one photo to the next', () => {
+    const photo = (...pixels) => ({ width: pixels.length, height: 1, channels: 3, data: Uint8Array.from(pixels.flat()) });
+    const white = [255, 255, 255];
+    assert.deepEqual(changed(photo(white, white, white), photo(white, [0, 0, 0], [250, 250, 250])), { pixels: 2, clear: 1, ratio: 21 });
+    assert.deepEqual(changed(photo(white), photo(white)), { pixels: 0, clear: 0, ratio: 1 });
+    assert.equal(changed(photo(white), photo(white, white)).pixels, Infinity);
   });
 
   it('proposes the closest color that can be read', () => {

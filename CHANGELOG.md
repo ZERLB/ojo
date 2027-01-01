@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 (2027-01-01)
+
+### Added
+
+- `focus`: buttons and links that show nothing when the keyboard gets to them, and marks too pale to see, with less than 3:1 against what was there. It takes a photo before and another with the keyboard on the control, at the widest size that is not a phone, with one control of each kind.
+- `cut` also tells what nobody can get to: text and buttons below the end of a screen where nothing scrolls, as in the shell of an app whose middle part has no scroll of its own.
+
+### Fixed
+
+- A page where `body` is the one that scrolls, with `overflow: hidden` in `html`, was looked at only on its first screen. It is now looked at to its end.
+
 ## 1.2.0 (2026-12-27)
 
 ### Fixed

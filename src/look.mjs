@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launch } from './chrome.mjs';
 import { eyes } from './eyes.mjs';
-import { decode, measure } from './pixels.mjs';
+import { changed, decode, measure } from './pixels.mjs';
 
 export const CHECKS = {
   sideways: 'The page scrolls sideways',
@@ -12,6 +12,7 @@ export const CHECKS = {
   spill: 'Text out of its box',
   covered: 'Something covers it',
   contrast: 'Hard to read',
+  focus: 'Nothing shows where the keyboard is',
   image: 'Pictures',
   touch: 'Hard to touch',
   field: 'Fields that make an iPhone zoom',
@@ -106,9 +107,12 @@ async function open(tab, url, { width, theme, ignore, cookies = [], script, wait
   await evaluate(`void (globalThis.ojo = (${eyes})(${JSON.stringify({ phone, ignore })}))`);
   const ask = (name, ...args) => evaluate(`ojo.${name}(${args.map((arg) => JSON.stringify(arg)).join(', ')})`);
   const photo = async (options = {}) => Buffer.from((await tab.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, ...options })).data, 'base64');
+  const press = async (key, code) => {
+    for (const type of ['rawKeyDown', 'keyUp']) await tab.send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
+  };
   const jumps = await ask('jumps', settled);
   await ask('wake');
-  return { problems, jumps, ask, photo, stop };
+  return { problems, jumps, ask, photo, press, stop };
 }
 
 /** Everything that can be seen at one width, in light and, if the page changes, in dark. */
@@ -181,6 +185,10 @@ async function lookOnce(tab, url, view, face, options) {
       if (photos) await photograph(page, found.filter((one) => one.when === when), photos, view);
       await page.ask('stress', null);
     }
+    if (width === options.desk && !skip.includes('focus')) {
+      add(await keyboard(page));
+      if (photos) await photograph(page, found.filter(({ check }) => check === 'focus'), photos, view);
+    }
     add(page.problems);
     return { found, notes, title: size.title, face: first, links: await page.ask('links') };
   } finally {
@@ -208,6 +216,28 @@ async function pale(page, letters) {
       selector, text, ref, y,
     };
   });
+}
+
+/**
+ * The controls that show nothing, or almost nothing, when the keyboard gets to them: a photo before, and another with the
+ * keyboard on it. A mark is seen when enough pixels change: as many as a line along a sixth of its edge, and 120 at most.
+ */
+async function keyboard(page) {
+  const found = [];
+  const count = await page.ask('keys');
+  if (count) await page.press('Tab', 9); // a real key: some pages draw their mark only once they have seen one
+  for (let i = 0; i < count; i++) {
+    const place = await page.ask('aim', i);
+    if (!place) continue;
+    const before = await page.photo({ clip: place.clip });
+    const took = await page.ask('key', i);
+    const after = took && (await page.photo({ clip: place.clip }));
+    await page.ask('rest');
+    if (!took) continue;
+    const change = before.equals(after) ? { pixels: 0, clear: 0, ratio: 1 } : changed(decode(before), decode(after));
+    if (change.clear < Math.min(120, Math.max(12, place.around / 6))) found.push(await page.ask('unseen', i, change, took.outline));
+  }
+  return found;
 }
 
 const groupOf = ({ check, kind, when }) => [check, when, kind].join('|');
@@ -270,7 +300,8 @@ export async function look(target, { sizes = [360, 768, 1280], themes = ['light'
   const url = addressOf(target);
   const own = browser ?? (await launch(chrome));
   const album = photos ? new Map() : null;
-  const settings = { ...rest, themes, depth, photos: album, known: new Set(known), stress: stress ? Object.keys(STRESS) : [], skip: only ? Object.keys(CHECKS).filter((check) => !only.includes(check)) : skip };
+  const desk = Math.max(...sizes.filter((width) => width >= 600)); // where the keyboard is looked at: its mark does not change with the width
+  const settings = { ...rest, themes, depth, desk, photos: album, known: new Set(known), stress: stress ? Object.keys(STRESS) : [], skip: only ? Object.keys(CHECKS).filter((check) => !only.includes(check)) : skip };
   try {
     const tries = await Promise.allSettled(sizes.map((width) => lookAt(own, url, width, settings)));
     const seen = tries.flatMap(({ value }) => value ?? []);

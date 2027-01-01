@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where is the keyboard?</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 24px; font: 16px/1.5 sans-serif; color: #222; background: #fff }
+  p { margin: 0 0 24px }
+  button, .link { font: inherit; padding: 10px 16px; border: 1px solid #767676; border-radius: 8px; background: #fff; color: #222 }
+  .link { display: inline-block; text-decoration: none }
+  #bare, .again, #asleep, #off { outline: none }
+  #pale { outline: none }
+  #pale:focus-visible { border-color: #9a9a9a }
+  #own:focus-visible { outline: 3px solid #0a58ca; outline-offset: 2px }
+  .frame { width: 220px; overflow: hidden }
+  .frame a { display: block; color: #0645ad }
+  .only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  .box { display: inline-block; padding: 6px 12px; border: 1px solid #767676; border-radius: 8px }
+  .only-heard:focus-visible + .box { outline: 3px solid #0a58ca }
+  input[type="text"] { font: inherit; padding: 8px; border: 1px solid #767676; outline: none }
+  .bar { position: sticky; top: 0; padding: 8px 0; background: #fff }
+</style>
+<div class="bar"><a id="home" href="#top">A link in a bar that stays</a></div>
+<p><button id="usual">The mark of the browser</button></p>
+<p><button id="own">A mark of its own</button></p>
+<p><button id="bare">No mark at all</button></p>
+<p><button class="again">One more like it</button> <button class="again">And another</button></p>
+<p><a id="pale" class="link" href="#a">A border that turns a little paler</a></p>
+<div class="frame"><a id="framed" href="#b">A link whose mark is cut by its box</a></div>
+<p><label><input id="heard" class="only-heard" type="checkbox"> <span class="box">A box drawn by its label</span></label></p>
+<p><label>Name <input id="name" type="text"></label></p>
+<p><button id="asleep" tabindex="-1">The keyboard does not stop here</button> <button id="off" disabled>Nor here</button></p>
+<p style="margin-top: 900px"><button id="far">The mark of the browser, far below</button></p>
+</html>

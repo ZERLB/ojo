@@ -56,6 +56,24 @@ export function contrast(a, b) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+/**
+ * What changed from one photo to the next one of the same place: how many pixels, how many of them enough to be seen, and
+ * the most that one of them changed. 3:1 with what was there is what WCAG asks of the mark of the keyboard.
+ */
+export function changed(before, after) {
+  if (before.width !== after.width || before.height !== after.height) return { pixels: Infinity, clear: Infinity, ratio: 21 };
+  const [one, other] = [before.data, after.data];
+  let [pixels, clear, most] = [0, 0, 1];
+  for (let i = before.width * before.height, a = 0, b = 0; i > 0; i--, a += before.channels, b += after.channels) {
+    if (one[a] === other[b] && one[a + 1] === other[b + 1] && one[a + 2] === other[b + 2]) continue;
+    const ratio = contrast([one[a], one[a + 1], one[a + 2]], [other[b], other[b + 1], other[b + 2]]);
+    pixels++;
+    if (ratio >= 3) clear++;
+    if (ratio > most) most = ratio;
+  }
+  return { pixels, clear, ratio: Math.floor(most * 100) / 100 };
+}
+
 /** The closest color to `color` that can be read on `under`, or null when only another background would do. */
 function readable(color, under, need) {
   const ends = [[0, 0, 0], [255, 255, 255]].sort((a, b) => contrast(b, under) - contrast(a, under));

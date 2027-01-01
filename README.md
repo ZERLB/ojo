@@ -23,11 +23,12 @@ To have it always at hand: `npm install --global --allow-git=root github:ZERLB/o
 | Check | What is wrong |
 | --- | --- |
 | `sideways` | The page scrolls sideways. It says which element does it and by how many pixels |
-| `cut` | Text that is cut by its box or by the edge of the screen, and hints that do not fit in their field |
+| `cut` | Text that is cut by its box or by the edge of the screen, hints that do not fit in their field, and what nobody can get to because it is below a screen where nothing scrolls |
 | `overlap` | Text on top of other text |
 | `spill` | Text that sticks out of its button, card or cell |
 | `covered` | The end of the page under a fixed bar, and buttons that cannot be pressed because something is over them |
 | `contrast` | Letters that are hard to read, also on photos, gradients and glass. It proposes the closest color that works |
+| `focus` | Buttons and links that show nothing when the keyboard gets to them, or a mark too pale to see |
 | `image` | Pictures that do not load, are stretched or are blurry |
 | `touch` | Things that are too small and too close together for a finger |
 | `field` | Fields that make an iPhone zoom in |
@@ -105,6 +106,8 @@ For the agents that read skills, such as Claude Code and Codex, copy the folder 
 - **It moves through the page half a screen at a time**, as a person does. So it knows what a bar covers in one place and shows in the next, and it waits for the pictures that load on the way.
 - **Contrast is measured on the screen.** It takes a photo of the page without its letters, and compares each line with the pixels that are behind it. That is how it can read a title on a photo.
 - **It asks the browser what is on top.** Text that is hidden on purpose, behind another slide or in a closed panel, is not a problem. Neither is what a window stops while it is open, nor what passes behind a bar of glass.
+- **It moves the keyboard from one control to the next**, with a photo before and another after. When no pixel changes, nothing shows where the keyboard is, whatever the styles say. It does that at the widest size, with one control of each kind, and not in the fields where people write, which show a caret.
+- **It knows where nothing scrolls.** In the shell of an app, what is left below the screen cannot be reached. A sheet or a menu that waits out of the screen, a part that is closed and a page behind a notice are not told.
 - **It leaves alone what somebody wanted that way:** ellipses, `line-clamp`, text for screen readers, carousels, boxes that scroll, texts that fade, and disabled buttons.
 - **Animations are taken to their end**, so two looks at the same page say the same.
 
@@ -122,7 +125,7 @@ It does not know what you wanted: a button in the wrong place that is well drawn
 npx --allow-git=root github:ZERLB/ojo http://localhost:3000 --report
 ```
 
-Encuentra páginas que se mueven de lado, textos cortados, encimados, fuera de su caja o tapados por una barra, letras que casi no se leen (también sobre fotos), imágenes rotas, estiradas o borrosas, botones muy chicos para el dedo, campos que hacen zoom en el iPhone, páginas que brincan mientras cargan, archivos que no llegaron y errores de la consola. Con `--report` deja una página con la foto de cada problema, con `--stress` prueba además con textos más largos y letras más grandes, y con `--follow 20` sigue a las demás páginas del sitio. Si el proyecto ya tenía problemas, `--learn` los apunta y `--known` avisa sólo de los nuevos.
+Encuentra páginas que se mueven de lado, textos cortados, encimados, fuera de su caja o tapados por una barra, lo que quedó abajo de una pantalla que no se desplaza, letras que casi no se leen (también sobre fotos), botones y enlaces que no muestran dónde está el teclado, imágenes rotas, estiradas o borrosas, botones muy chicos para el dedo, campos que hacen zoom en el iPhone, páginas que brincan mientras cargan, archivos que no llegaron y errores de la consola. Con `--report` deja una página con la foto de cada problema, con `--stress` prueba además con textos más largos y letras más grandes, y con `--follow 20` sigue a las demás páginas del sitio. Si el proyecto ya tenía problemas, `--learn` los apunta y `--known` avisa sólo de los nuevos.
 
 Sirve para revisar una página antes de publicarla, para ponerla en las pruebas automáticas (termina en 1 si algo está mal) y para que un agente de IA vea lo que hizo.
 

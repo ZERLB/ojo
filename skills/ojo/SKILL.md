@@ -1,6 +1,6 @@
 ---
 name: ojo
-description: See what a web page really looks like and find what is broken in it - text that is cut or on top of other text, sideways scrolling, letters hard to read, broken pictures, buttons that cannot be pressed - on a phone, a tablet and a computer, in light and dark. Use it after changing an interface and before saying that it is done, or when somebody says that a page looks wrong.
+description: See what a web page really looks like and find what is broken in it - text that is cut or on top of other text, sideways scrolling, letters hard to read, broken pictures, buttons that cannot be pressed or reached, controls that do not show where the keyboard is - on a phone, a tablet and a computer, in light and dark. Use it after changing an interface and before saying that it is done, or when somebody says that a page looks wrong.
 ---
 
 # ojo

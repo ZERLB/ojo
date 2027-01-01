@@ -7,7 +7,8 @@ export function eyes({ phone, ignore }) {
   const page = document.scrollingElement ?? html;
   const SKIP = /^(script|style|template|noscript|head|title|iframe|object|option|datalist)$/;
   const CONTROLS = ['a[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea', 'summary', ...['button', 'link', 'tab', 'menuitem', 'checkbox', 'radio', 'switch'].map((role) => `[role="${role}"]`)].join(', ');
-  const FIELDS = 'textarea, select, input:not([type]), ' + ['text', 'search', 'email', 'tel', 'url', 'password', 'number', 'date', 'time'].map((type) => `input[type="${type}"]`).join(', ');
+  const TYPED = 'textarea, input:not([type]), ' + ['text', 'search', 'email', 'tel', 'url', 'password', 'number', 'date', 'time'].map((type) => `input[type="${type}"]`).join(', ');
+  const FIELDS = `select, ${TYPED}`;
   const round = Math.round;
   const css = (el, pseudo) => getComputedStyle(el, pseudo);
   const up = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null;
@@ -299,6 +300,54 @@ export function eyes({ phone, ignore }) {
     return problems;
   }
 
+  /** Who keeps the page from scrolling when there is more of it below the screen: html, body, or nobody. */
+  function lock() {
+    if (scroller !== page || page.scrollHeight <= page.clientHeight + 4) return null;
+    const who = css(html).overflowY === 'visible' ? document.body : html; // without one of its own, html takes the overflow of body
+    return /hidden|clip/.test(css(who).overflowY) ? who : null;
+  }
+  const screenful = (el) => {
+    const box = el.getBoundingClientRect();
+    return (Math.min(box.right, innerWidth) - Math.max(box.left, 0)) * (Math.min(box.bottom, innerHeight) - Math.max(box.top, 0)) > 0.4 * innerWidth * innerHeight;
+  };
+  /** Something that stays over most of the screen, such as a notice of cookies or an open menu: the page waits behind it, on purpose. */
+  const curtain = () => under(innerWidth / 2, innerHeight / 2).map((el) => nearest(el, (a) => css(a).position === 'fixed')).find((el) => el && screenful(el));
+
+  /**
+   * What is below the end of a screen where nothing scrolls: nobody can get there. The end is that of the page, or that of
+   * a box that fills the screen and cuts what does not fit. A menu or a sheet that waits out of the screen is not in the flow.
+   */
+  function checkBelow() {
+    if (scroller !== page || modal()) return [];
+    const locked = lock();
+    const still = page.scrollHeight <= page.clientHeight + 4;
+    if (!locked && !still) return [];
+    const endOf = (box) => box.getBoundingClientRect().top + box.clientTop + box.clientHeight;
+    const own = css(html).overflowY !== 'visible'; // body cuts what is in it only when html has an overflow of its own
+    const wallOf = (el, top) => {
+      for (let a = el; a && a !== html; a = up(a)) {
+        const s = css(a);
+        if (a !== el && (a !== document.body || own)) {
+          if (/auto|scroll/.test(s.overflowY) && a.scrollHeight > a.clientHeight + 1) return null; // people get there
+          if (/hidden|clip/.test(s.overflowY)) return still && screenful(a) && top >= endOf(a) - 1 ? a : null;
+        }
+        if (/absolute|fixed|sticky/.test(s.position) || framed(s) || s.animationName !== 'none') return null;
+      }
+      return locked && top >= innerHeight - 1 ? locked : null;
+    };
+    const [problems, over] = [[], curtain()];
+    for (const el of new Set([...controls(), ...texts().map(({ el }) => el)])) {
+      const box = el.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2 || (over && !inside(el, over))) continue;
+      const wall = wallOf(el, box.top);
+      if (!wall) continue;
+      const [end, whole] = [wall === locked ? innerHeight : endOf(wall), wall === locked || wall === document.body];
+      problems.push(problem('cut', 'error', el, `cannot be reached: it starts ${round(box.top - end)} px below the end of ${whole ? 'the screen' : selector(wall)}, and nothing scrolls`,
+        `let ${whole ? wall.localName : selector(wall)} scroll: overflow-y: auto in place of ${css(wall).overflowY}`, { kind: 'below', weight: box.top - end + (el.matches(CONTROLS) ? 1e6 : 0) }));
+    }
+    return problems;
+  }
+
   /** The size of the file. The one that the element gives is another when it has a srcset. */
   const fileSize = (el) => new Promise((done) => {
     const file = new Image();
@@ -537,6 +586,16 @@ export function eyes({ phone, ignore }) {
     return problems;
   }
 
+  /* ---- Where the keyboard is ---- */
+
+  const stops = []; // one control of each kind that the keyboard stops at
+  const holder = () => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    return el;
+  };
+  const kindOf = (el) => [up(el), el].map((part) => part && short(part).replace(/#.*/, '')).join('>');
+
   /* ---- What the program asks for ---- */
 
   return {
@@ -546,7 +605,7 @@ export function eyes({ phone, ignore }) {
       await document.fonts.ready;
       if (page.scrollHeight <= page.clientHeight + 4) {
         const area = (el) => Math.min(el.clientWidth, innerWidth) * Math.min(el.clientHeight, innerHeight);
-        const boxes = all().filter((el) => /auto|scroll/.test(css(el).overflowY) && el.scrollHeight > el.clientHeight + 4 && area(el) > 0.4 * innerWidth * innerHeight);
+        const boxes = [document.body, ...all()].filter((el) => /auto|scroll/.test(css(el).overflowY) && el.scrollHeight > el.clientHeight + 4 && area(el) > 0.4 * innerWidth * innerHeight);
         scroller = boxes.sort((a, b) => area(b) - area(a))[0] ?? page;
       }
       for (let y = 0, i = 0; y < scroller.scrollHeight && i < 40; y += innerHeight * 0.8, i++) {
@@ -601,12 +660,13 @@ export function eyes({ phone, ignore }) {
       const width = checkWidth();
       const rest = shape ? [] : [...await checkImages(), ...(phone ? checkPhone() : [])];
       const cut = checkCut(new Set(width.map(({ ref }) => refs[ref])));
+      const below = checkBelow();
       findFilms();
       wear(solid, true);
       const real = cut.filter(({ ref }) => refs[ref].matches(FIELDS) || painted(refs[ref]));
       wear(solid, false);
       scroller.scrollTop = 0;
-      return [...width, ...real, ...rest];
+      return [...width, ...real, ...below, ...rest];
     },
     async screen(y, { shape = false } = {}) {
       scroller.scrollTop = y;
@@ -661,6 +721,53 @@ export function eyes({ phone, ignore }) {
       return { x: fit((left + right) / 2, width, innerWidth) + scrollX, y: fit((top + bottom) / 2, height, innerHeight) + scrollY, width, height, scale: 1 };
     },
     unmark() {},
+    /** One control of each kind that the keyboard stops at. A field where people write is left out: it shows a caret. */
+    keys() {
+      list = null;
+      const [open, kinds] = [modal(), new Set()];
+      const some = controls().filter((el) => el.tabIndex >= 0 && !stopped(el, open) && !el.matches(TYPED) && !el.isContentEditable);
+      const first = some.filter((el) => !kinds.has(kindOf(el)) && kinds.add(kindOf(el)));
+      const named = some.filter((el) => !first.includes(el) && /^[a-z]+([-_][a-z]+)*$/.test(el.id)); // a name that somebody wrote: a style can be for it alone
+      stops.splice(0, Infinity, ...[...first, ...named].slice(0, 32));
+      return stops.length;
+    },
+    /**
+     * Bring one to the screen without the keyboard on it, and say what to photograph: it, its label and a little around
+     * them. Nothing when it cannot be seen there: the mark of the keyboard could not be seen either.
+     */
+    async aim(i) {
+      const el = stops[i];
+      holder()?.blur?.();
+      if (!el.isConnected || !shown(el)) return null;
+      if (sticks(el)) scroller.scrollTop = 0;
+      else el.scrollIntoView({ block: 'center' });
+      page.scrollLeft = 0;
+      await this.still();
+      const parts = [el, ...(el.labels ?? [])];
+      const boxes = parts.map((part) => part.getBoundingClientRect()).filter((box) => box.width >= 4 && box.height >= 4);
+      if (!boxes.length) return null;
+      const [left, top, right, bottom] = [Math.min(...boxes.map((b) => b.left)), Math.min(...boxes.map((b) => b.top)), Math.max(...boxes.map((b) => b.right)), Math.max(...boxes.map((b) => b.bottom))];
+      if (left < 0 || top < 0 || right > innerWidth || bottom > innerHeight) return null;
+      const [hit] = under((boxes[0].left + boxes[0].right) / 2, (boxes[0].top + boxes[0].bottom) / 2);
+      if (!hit || !parts.some((part) => inside(hit, part))) return null; // something is over it, or a box that is closed cuts it
+      const [x, y] = [Math.max(0, left - 32), Math.max(0, top - 32)];
+      return { clip: { x: x + scrollX, y: y + scrollY, width: Math.min(innerWidth, right + 32) - x, height: Math.min(innerHeight, bottom + 32) - y, scale: 1 }, around: 2 * (right - left + bottom - top) };
+    },
+    /** Give it the keyboard. It says whether it has an outline of its own, or nothing when it did not take the keyboard. */
+    async key(i) {
+      const el = stops[i];
+      el.focus({ preventScroll: true });
+      await this.still();
+      return holder() === el ? { outline: css(el).outlineStyle !== 'none' && parseFloat(css(el).outlineWidth) > 0 } : null;
+    },
+    rest: () => void holder()?.blur?.(),
+    /** One that showed nothing with the keyboard on it, or too little: `ratio` is the most that a pixel changed, and `clear` how many changed enough. */
+    unseen(i, { pixels, clear, ratio }, outline) {
+      const el = stops[i];
+      const mark = ':focus-visible { outline: 2px solid; outline-offset: 2px }';
+      if (!pixels) return problem('focus', 'error', el, 'shows nothing when the keyboard gets to it', outline ? `its outline cannot be seen: a box cuts it, or it has the color of what is behind. Draw it inside: outline-offset: -2px` : `it has outline: none and nothing in its place: ${mark}`, { kind: 'unseen' });
+      return problem('focus', 'warning', el, ratio < 3 ? `shows where the keyboard is with a contrast of ${ratio}:1 and needs 3:1` : `shows where the keyboard is with a mark too small to see: ${clear} pixels`, `a mark that stands out from what is behind: ${mark}`, { kind: 'faint', weight: -ratio });
+    },
     /** Longer texts, as in another language, or larger letters. `null` leaves the page as it was. */
     stress: (() => {
       const undo = [];
