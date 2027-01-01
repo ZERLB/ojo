@@ -8,7 +8,7 @@ description: See what a web page really looks like and find what is broken in it
 You write interfaces that you cannot see. ojo opens the page in the Chrome of this computer, without a window, and tells what looks broken and how to fix it.
 
 ```sh
-npx --allow-git=root github:ZERLB/ojo <address or file> --report
+npx @zerlb/ojo <address or file> --report
 ```
 
 It needs Node 22.13 or later. It ends with 0 when nothing is broken, 1 when something is, and 2 when it could not look.
@@ -28,7 +28,7 @@ A menu, a dialog or a page with a session needs a script that opens it first:
 
 ```sh
 echo 'document.querySelector("#open-menu").click()' > open-menu.js
-npx --allow-git=root github:ZERLB/ojo http://localhost:3000 --do open-menu.js
+npx @zerlb/ojo http://localhost:3000 --do open-menu.js
 ```
 
 With a dialog open, only the dialog is looked at. Run it once more without the script for the page.

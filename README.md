@@ -11,12 +11,12 @@ That is [a page with ten mistakes](https://zerlb.github.io/ojo/bakery.html), and
 ## Try it
 
 ```sh
-npx --allow-git=root github:ZERLB/ojo http://localhost:3000
+npx @zerlb/ojo http://localhost:3000
 ```
 
 It takes an address, a file such as `index.html`, or several of them. You need Node 22.13 or later, and any Chrome, Edge, Brave or Chromium: ojo finds the one that you have and opens it with an empty profile, without a window. The result stays in your computer. It works on macOS, Windows and Linux.
 
-To have it always at hand: `npm install --global --allow-git=root github:ZERLB/ojo`.
+To have it always at hand: `npm install --global @zerlb/ojo`.
 
 ## What it finds
 
@@ -64,7 +64,7 @@ ojo index.html --ignore ".ads" --skip touch,field
 It ends with 0 when nothing is broken, 1 when something is, and 2 when it could not look. Warnings do not count, unless you add `--strict`. The machines of GitHub Actions already have Chrome:
 
 ```yaml
-- run: npx --allow-git=root github:ZERLB/ojo http://localhost:3000 --report
+- run: npx @zerlb/ojo http://localhost:3000 --report
 ```
 
 What it finds is also written in the page of the run. Anywhere else, `--summary result.md` leaves the same text in a file.
@@ -83,7 +83,7 @@ When you have fixed some, learn again.
 ### In your tests
 
 ```js
-import { look } from 'ojo';
+import { look } from '@zerlb/ojo';
 
 const { problems } = await look('http://localhost:3000', { sizes: [360, 1280] });
 assert.deepEqual(problems.filter(({ level }) => level === 'error'), []);
@@ -95,7 +95,7 @@ An agent writes interfaces that it cannot see. This, in its `AGENTS.md` or `CLAU
 
 ```md
 After you change an interface, and before you say that it is done, run
-`npx --allow-git=root github:ZERLB/ojo <address> --report --json`.
+`npx @zerlb/ojo <address> --report --json`.
 Open the photos in `ojo-report/`, fix what is broken, and run it again until it ends with 0.
 ```
 
@@ -122,7 +122,7 @@ It does not know what you wanted: a button in the wrong place that is well drawn
 **Ojo encuentra lo que se ve mal en una página y dice cómo arreglarlo.** La mira como la ve la gente: en teléfono, tableta y computadora, en claro y en oscuro. No hay que darle nada con qué comparar, ni configurarlo, ni instalar otra cosa.
 
 ```sh
-npx --allow-git=root github:ZERLB/ojo http://localhost:3000 --report
+npx @zerlb/ojo http://localhost:3000 --report
 ```
 
 Encuentra páginas que se mueven de lado, textos cortados, encimados, fuera de su caja o tapados por una barra, lo que quedó abajo de una pantalla que no se desplaza, letras que casi no se leen (también sobre fotos), botones y enlaces que no muestran dónde está el teclado, imágenes rotas, estiradas o borrosas, botones muy chicos para el dedo, campos que hacen zoom en el iPhone, páginas que brincan mientras cargan, archivos que no llegaron y errores de la consola. Con `--report` deja una página con la foto de cada problema, con `--stress` prueba además con textos más largos y letras más grandes, y con `--follow 20` sigue a las demás páginas del sitio. Si el proyecto ya tenía problemas, `--learn` los apunta y `--known` avisa sólo de los nuevos.

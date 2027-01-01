@@ -1,6 +1,6 @@
 {
-  "name": "ojo",
-  "version": "1.3.1",
+  "name": "@zerlb/ojo",
+  "version": "1.3.2",
   "description": "Finds what looks broken in any web page, at every size, in light and dark, and says how to fix it. No baseline, no configuration, no dependencies.",
   "type": "module",
   "bin": { "ojo": "bin/ojo.mjs" },
@@ -11,5 +11,6 @@
   "keywords": ["visual-testing", "layout", "responsive", "overflow", "overlap", "contrast", "accessibility", "focus", "keyboard", "layout-shift", "dark-mode", "cli", "ai-agents", "chrome", "no-dependencies"],
   "author": "Luis Antonio Rosas Gómez",
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "repository": { "type": "git", "url": "git+https://github.com/ZERLB/ojo.git" }
 }

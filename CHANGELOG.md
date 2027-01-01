@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2 (2027-01-01)
+
+### Changed
+
+- ojo is on npm, as `@zerlb/ojo`. `npx @zerlb/ojo http://localhost:3000` runs it, and `npm install --global @zerlb/ojo` keeps it at hand. The name `ojo` alone belongs to another package there.
+
 ## 1.3.1 (2027-01-01)
 
 ### Fixed
