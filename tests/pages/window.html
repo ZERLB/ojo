@@ -13,6 +13,8 @@
   .bar { position: fixed; inset: auto 16px 16px; height: 56px; border-radius: 28px; background: light-dark(#fff6, #1116); backdrop-filter: blur(12px); display: grid; place-items: center }
   .grain { position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(45deg, #8881 0 2px, transparent 2px 4px) }
   .buy { display: inline-block; margin: 320px 0; padding: 12px; background: #06c; color: #fff }
+  /* A menu that opens over the text and the link of the page, and closes again */
+  #menu { inset: 80px auto auto 8px; width: 240px; height: 110px; margin: 0; border: 1px solid #888; color: inherit; background: light-dark(#fff, #222) }
   dialog { width: 260px; border: 1px solid #888; color: inherit; background: light-dark(#fff, #222) }
 </style>
 <div class="shade"></div>
@@ -24,5 +26,6 @@
 <p>The end of the page</p>
 <div class="bar"><b>A bar of glass</b></div>
 <div class="grain"></div>
+<div id="menu" popover><button>First of the menu</button></div>
 <dialog id="window"><p>Do you want it?</p><p id="faint" style="color: light-dark(#ccc, #444)">Pale letters in the window</p><button>Yes</button></dialog>
 </html>

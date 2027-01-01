@@ -99,6 +99,8 @@ describe('in a browser', { concurrency: 4 }, () => {
     assert.deepEqual([told(shut.problems), shut.notes], [['contrast error p#pale'], []]);
     const open = await look(page('window'), { ...some, script: 'document.querySelector("#window").showModal()' });
     assert.deepEqual(told(open.problems), ['contrast error p#faint']);
+    const menu = await look(page('window'), { ...some, script: 'document.querySelector("#menu").showPopover()' });
+    assert.deepEqual([told(menu.problems), menu.notes], [['contrast error p#pale'], []], 'what an open menu covers waits behind it');
   });
 
   it('says when the page moves while it loads, and not when a script moves it later', async () => {

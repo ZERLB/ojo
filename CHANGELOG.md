@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 (2027-01-01)
+
+### Fixed
+
+- What an open menu or notice covers is no longer told as covered: a popover is over the page for a while, on purpose. It was told when a script of `--do` opened one.
+
 ## 1.3.0 (2027-01-01)
 
 ### Added

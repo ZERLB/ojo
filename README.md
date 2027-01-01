@@ -105,7 +105,7 @@ For the agents that read skills, such as Claude Code and Codex, copy the folder 
 
 - **It moves through the page half a screen at a time**, as a person does. So it knows what a bar covers in one place and shows in the next, and it waits for the pictures that load on the way.
 - **Contrast is measured on the screen.** It takes a photo of the page without its letters, and compares each line with the pixels that are behind it. That is how it can read a title on a photo.
-- **It asks the browser what is on top.** Text that is hidden on purpose, behind another slide or in a closed panel, is not a problem. Neither is what a window stops while it is open, nor what passes behind a bar of glass.
+- **It asks the browser what is on top.** Text that is hidden on purpose, behind another slide or in a closed panel, is not a problem. Neither is what a window stops while it is open, what a menu covers while it is open, nor what passes behind a bar of glass.
 - **It moves the keyboard from one control to the next**, with a photo before and another after. When no pixel changes, nothing shows where the keyboard is, whatever the styles say. It does that at the widest size, with one control of each kind, and not in the fields where people write, which show a caret.
 - **It knows where nothing scrolls.** In the shell of an app, what is left below the screen cannot be reached. A sheet or a menu that waits out of the screen, a part that is closed and a page behind a notice are not told.
 - **It leaves alone what somebody wanted that way:** ellipses, `line-clamp`, text for screen readers, carousels, boxes that scroll, texts that fade, and disabled buttons.

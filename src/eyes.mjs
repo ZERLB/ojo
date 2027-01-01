@@ -489,8 +489,13 @@ export function eyes({ phone, ignore }) {
   const pressed = new Map(); // the controls and the texts that were on the screen, and who covered them. Nobody, once seen
   const read = new Map();
   const seen = new WeakMap(); // the lines of each text that were already looked at
+  /** What is open over the page for a while, such as a menu or a notice: what it covers waits behind it, on purpose. */
+  const passing = (el) => {
+    for (let a = el; a; a = up(a)) if (a.matches(':popover-open')) return true;
+    return false;
+  };
   const blocked = (watched, el, by) => {
-    if (watched.get(el) !== null) watched.set(el, by);
+    if (watched.get(el) !== null && !passing(by)) watched.set(el, by);
   };
 
   function lookControls() {
